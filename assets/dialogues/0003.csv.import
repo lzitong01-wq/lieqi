@@ -1,0 +1,16 @@
+[remap]
+
+importer="keep"
+type="TextFile"
+uid="uid://gp25yyie7nm2"
+
+[deps]
+
+source_file="res://assets/dialogues/0003.csv"
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

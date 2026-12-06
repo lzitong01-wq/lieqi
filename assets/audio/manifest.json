@@ -1,0 +1,111 @@
+{
+  "note": "BGM：四首剧情 MP3 + 对局 BGM（转 OGG）。音效：7 个用户提供的真实录音 + 9 个本脚本补充音效。",
+  "bgm": {
+    "peace": "assets/audio/bgm/bgm_peace.ogg (1序章，平和的村子)",
+    "depart": "assets/audio/bgm/bgm_depart.ogg (2启程)",
+    "battle": "assets/audio/bgm/bgm_battle.ogg (对局中bgm)",
+    "truth": "assets/audio/bgm/bgm_truth.ogg (4真实的村子？)"
+  },
+  "sfx_provided": {
+    "click": {
+      "file": "sfx_click.wav",
+      "seconds": 0.2,
+      "peak_db": -6.2,
+      "rms_db": -27.3
+    },
+    "dialog": {
+      "file": "sfx_dialog.wav",
+      "seconds": 0.22,
+      "peak_db": -5.9,
+      "rms_db": -35.0
+    },
+    "warn": {
+      "file": "sfx_warn.wav",
+      "seconds": 7.0,
+      "peak_db": -3.8,
+      "rms_db": -24.6
+    },
+    "place": {
+      "file": "sfx_place.wav",
+      "seconds": 1.02,
+      "peak_db": -0.3,
+      "rms_db": -32.2
+    },
+    "flip": {
+      "file": "sfx_flip.wav",
+      "seconds": 0.12,
+      "peak_db": -3.9,
+      "rms_db": -15.1
+    },
+    "crush": {
+      "file": "sfx_crush.wav",
+      "seconds": 1.66,
+      "peak_db": -5.8,
+      "rms_db": -26.2
+    },
+    "bomb": {
+      "file": "sfx_bomb.wav",
+      "seconds": 2.0,
+      "peak_db": -3.4,
+      "rms_db": -19.4
+    }
+  },
+  "sfx_generated": {
+    "tick": {
+      "file": "sfx_tick.wav",
+      "seconds": 0.06,
+      "peak_db": -12.0,
+      "rms_db": -24.2
+    },
+    "hint": {
+      "file": "sfx_hint.wav",
+      "seconds": 0.85,
+      "peak_db": -5.0,
+      "rms_db": -15.1
+    },
+    "item": {
+      "file": "sfx_item.wav",
+      "seconds": 0.55,
+      "peak_db": -6.0,
+      "rms_db": -19.1
+    },
+    "special": {
+      "file": "sfx_special.wav",
+      "seconds": 1.0,
+      "peak_db": -5.0,
+      "rms_db": -16.7
+    },
+    "win": {
+      "file": "sfx_win.wav",
+      "seconds": 1.7,
+      "peak_db": -4.0,
+      "rms_db": -17.6
+    },
+    "lose": {
+      "file": "sfx_lose.wav",
+      "seconds": 1.8,
+      "peak_db": -5.0,
+      "rms_db": -15.2
+    },
+    "blackout": {
+      "file": "sfx_blackout.wav",
+      "seconds": 1.0,
+      "peak_db": -10.0,
+      "rms_db": -21.5
+    },
+    "coin": {
+      "file": "sfx_coin.wav",
+      "seconds": 0.6,
+      "peak_db": -6.0,
+      "rms_db": -15.9
+    },
+    "error": {
+      "file": "sfx_error.wav",
+      "seconds": 0.22,
+      "peak_db": -9.0,
+      "rms_db": -17.5
+    }
+  },
+  "license_file": "docs/audio_licenses.txt",
+  "attribution": "Sound effects \"Crumbling\" by Mike Koenig and \"Blast\" by SoundBible.com from https://soundbible.com, licensed under CC BY 3.0."
+}

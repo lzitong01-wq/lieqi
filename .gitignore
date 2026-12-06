@@ -1,0 +1,14 @@
+# Godot 4 导入缓存
+.godot/
+
+# 导出产物
+build/
+*.apk
+*.aab
+
+# 系统 / 编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
