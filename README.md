@@ -17,8 +17,8 @@
 
 | 项 | 值 |
 |---|---|
-| APK | `G:\GoDot\黑白棋\build\列棋.apk` |
-| 源码 ZIP | `G:\GoDot\黑白棋\build\列棋_源码_v4.3.0.zip` |
+| APK | `build/列棋.apk`（导出产物，不进仓库） |
+| 源码 ZIP | `build/列棋_源码_v4.3.0.zip`（导出产物，不进仓库） |
 | 大小 / SHA256 | 40,409,360 字节（38.54 MB） / `606F8FDD261B1B8A2DD66A704322AFAB3445EE5513242F446246D0E26741660B` |
 | 应用名 / 包名 | **列棋** / `com.dsh.reversi`（包名沿用，可直接覆盖安装） |
 | 版本 | versionCode **10** · versionName **4.3.0** |
@@ -27,7 +27,7 @@
 | 权限 | `android.permission.VIBRATE` |
 | 手机桌面图标 | 16×16 ICO「精灵-0001」最近邻放大：自适应图标 + 192px 旧版图标 |
 | 启动 / 菜单封面 | 同一 ICO：`splash.png` 启动闪现、菜单封面、关于页图 |
-| 工程 | `G:\GoDot\黑白棋`（Godot 4.6.3 可直接打开；文件夹名保留） |
+| 工程 | 本仓库根目录（含 `project.godot`，Godot 4.6.3 可直接打开） |
 | 截图 | `docs/screenshots/`（20 张界面 + 6 张布局图 + 拼图） |
 
 ![主菜单](docs/screenshots/01_menu.png)
@@ -199,7 +199,7 @@ from https://soundbible.com, licensed under CC BY 3.0.
 ## 七、工程结构
 
 ```
-G:\GoDot\黑白棋
+列棋（仓库根目录）
 ├─ project.godot / export_presets.cfg      # 列棋 / v4.3.0 / ICO 图标
 ├─ scenes/          # menu / story / difficulty / game / settings / about / rules
 ├─ scripts/
@@ -234,17 +234,18 @@ G:\GoDot\黑白棋
 ## 八、构建与验收
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File "G:\GoDot\黑白棋\tools\build_apk.ps1"
+# 在项目根目录（含 project.godot）执行；godot 指 Godot 4.6.3 可执行文件
+powershell -ExecutionPolicy Bypass -File "tools\build_apk.ps1" -ProjectRoot .
 
-& "D:\Godot_v4.6.3-stable_win64.exe" --headless --path "G:\GoDot\黑白棋" res://tools/qa_logic.tscn
-& "D:\Godot_v4.6.3-stable_win64.exe" --path "G:\GoDot\黑白棋" --resolution 720x1280 res://tools/qa_story.tscn
-& "D:\Godot_v4.6.3-stable_win64.exe" --path "G:\GoDot\黑白棋" --resolution 720x1280 res://tools/qa_auto.tscn
-& "D:\Godot_v4.6.3-stable_win64.exe" --path "G:\GoDot\黑白棋" --resolution 720x1280 res://tools/qa_flow.tscn
-& "D:\Godot_v4.6.3-stable_win64.exe" --path "G:\GoDot\黑白棋" --resolution 720x1280 res://tools/qa_v3.tscn
-& "D:\Godot_v4.6.3-stable_win64.exe" --path "G:\GoDot\黑白棋" --resolution 720x1280 res://tools/qa_v4.tscn
-& "D:\Godot_v4.6.3-stable_win64.exe" --path "G:\GoDot\黑白棋" --resolution 720x1280 res://tools/qa_v5.tscn
-& "D:\Godot_v4.6.3-stable_win64.exe" --path "G:\GoDot\黑白棋" --resolution 720x1280 res://tools/qa_tutorial.tscn
-& "D:\Godot_v4.6.3-stable_win64.exe" --path "G:\GoDot\黑白棋" --resolution 720x1280 res://tools/qa_shots_v3.tscn
+& godot --headless --path . res://tools/qa_logic.tscn
+& godot --path . --resolution 720x1280 res://tools/qa_story.tscn
+& godot --path . --resolution 720x1280 res://tools/qa_auto.tscn
+& godot --path . --resolution 720x1280 res://tools/qa_flow.tscn
+& godot --path . --resolution 720x1280 res://tools/qa_v3.tscn
+& godot --path . --resolution 720x1280 res://tools/qa_v4.tscn
+& godot --path . --resolution 720x1280 res://tools/qa_v5.tscn
+& godot --path . --resolution 720x1280 res://tools/qa_tutorial.tscn
+& godot --path . --resolution 720x1280 res://tools/qa_shots_v3.tscn
 ```
 
 **验收结果**：
@@ -262,14 +263,14 @@ powershell -ExecutionPolicy Bypass -File "G:\GoDot\黑白棋\tools\build_apk.ps1
 
 **构建说明**：
 
-- Android 模板使用自定义模板 `G:\GoDot\lieqi_template.apk`（`export_presets.cfg` 的 `custom_template/debug/release`），已去掉旧 assets、补齐 `themed_icon.xml`，并用 `tools/patch_template_label.py` 把应用名补丁为“列棋”；图标由 `launcher_icons/*` 在导出时替换为 ICO 封面。
+- Android 导出**默认使用 Godot 官方模板**（`custom_template/debug|release` 留空），任何装好 4.6.3 导出模板的机器都能直接导出；应用名由 `package/name="列棋"` 决定。如需模板级定制（把 `resources.arsc` 里的默认名 `ExportTest` 改成「列棋」），运行 `python tools/make_android_template.py --set-preset`，它会从官方模板生成 `tools/android_template/lieqi_template*.apk` 并把 `res://` 相对路径写回预设；这两个 APK 体积 100 MB+，已被 `.gitignore` 排除，不进仓库。
 - CSV 的 `.import` 设置为 `importer="keep"`，APK 内保留原始 CSV，运行时按 id 读取。
 - BGM 由 MP3 转 OGG（Vorbis q4）；音效为 `tools/gen_sfx_v2.py` 生成的 44.1 kHz 16-bit WAV。
 - 字体子集（约 965 字）包含 6 个 CSV 与所有 UI 文案。
 
 ## 九、与文档的差异 / 取舍
 
-1. **游戏名 / 包名**：显示名与应用名改为“列棋”，包名仍为 `com.dsh.reversi`，可直接覆盖旧版安装；工程文件夹名仍是 `黑白棋`。
+1. **游戏名 / 包名**：显示名与应用名改为“列棋”，包名仍为 `com.dsh.reversi`，可直接覆盖旧版安装；仓库目录名已统一为 `lieqi`。
 2. **ICO 只有 16×16**：桌面图标、启动封面、菜单封面均最近邻放大，呈像素块状；如需高清图标请提供更大尺寸。
 3. **P1 / P2**：P1（1254×1254 金币奖章）用于金币动画与 HUD 货币图标；蘑菇大王立绘改用 P2（16×21 像素 sprite，最近邻放大）；桌面图标仍为 ICO。
 4. **音效**：按 BGM 的 A/D 小调与温暖原声风格重做，采用拨弦/钟片/木质敲击/短混响；不使用采样，风格是“接近”而非完全同源。
@@ -289,3 +290,21 @@ powershell -ExecutionPolicy Bypass -File "G:\GoDot\黑白棋\tools\build_apk.ps1
 - **补充像素图**：`tools/gen_pixel_extra.py`（村民/玩家像素立绘、蘑菇标记）；背景/图标：`gen_art.py`、`gen_art_v2.py`。
 - **字体**：Noto Sans SC（SIL Open Font License 1.1），`make_font.py` 生成子集。
 - **代码**：本项目原创；Godot 引擎与 Android 模板遵循各自许可。
+
+## 十一、版权与许可
+
+**版权所有 (c) 2026 李子桐。保留所有权利（All Rights Reserved）。**
+
+本作品（源代码、场景配置、像素美术、程序化背景与图标、剧情文本、音频编排、文档与截图）的著作权归李子桐所有。**未经书面许可，不得复制、修改、分发、商用或创作衍生作品。** 完整条款见仓库根目录的 [`LICENSE`](LICENSE)。
+
+第三方素材按其原许可单独授权，不受上述限制：
+
+| 素材 | 许可 | 要求 |
+|---|---|---|
+| 音效 Crumbling (Mike Koenig) / Blast (SoundBible.com) | CC BY 3.0 | **必须署名** |
+| 音效 click_button / click_dialog / place_piece / flip_piece | Mixkit Free License | 免署名 |
+| 音效 countdown_7s (Ticking Clock, KevanGC) | Public Domain | 免署名 |
+| 字体 Noto Sans SC | SIL Open Font License 1.1 | 保留许可文件 |
+| 引擎 Godot Engine 4.6.3 | MIT | 保留许可文件 |
+
+来源与许可原文见 `docs/audio_licenses.txt`、`tools/audio_source/来源与许可.txt`。

@@ -1,0 +1,62 @@
+列棋（Lie Qi）· 版权声明 / Copyright Notice
+================================================================
+
+版权所有 (c) 2026 李子桐。保留所有权利。
+Copyright (c) 2026 Li Zitong. All rights reserved.
+
+----------------------------------------------------------------
+一、权利归属
+----------------------------------------------------------------
+本作品（包括但不限于源代码、场景与配置文件、像素美术、程序化生成的背景与图标、
+剧情文本、音频编排、文档与截图）的著作权归李子桐所有，受《中华人民共和国著作权法》
+及相关国际著作权条约保护。
+
+All copyrights in this work — including source code, scene and configuration files,
+pixel art, procedurally generated backgrounds and icons, story text, audio arrangement,
+documentation and screenshots — are owned by Li Zitong and protected by the Copyright
+Law of the People's Republic of China and applicable international copyright treaties.
+
+----------------------------------------------------------------
+二、使用限制
+----------------------------------------------------------------
+未经著作权人事先书面许可，任何个人或组织不得：
+
+1. 复制、下载、存储、镜像本作品的任何部分；
+2. 修改、改编、翻译、演绎或创作衍生作品；
+3. 分发、发布、出租、出售、转授权本作品或其任何部分；
+4. 将本作品或其任何部分用于商业用途；
+5. 反向工程、反编译或反汇编本作品的二进制部分（法律强制允许的情形除外）；
+6. 移除或篡改本作品中的版权声明与署名信息。
+
+No part of this work may be reproduced, downloaded, stored, mirrored, modified,
+adapted, translated, distributed, published, rented, sold, sublicensed, used for
+commercial purposes, reverse engineered, or stripped of its copyright notices
+without the prior written permission of the copyright holder.
+
+----------------------------------------------------------------
+三、第三方素材（不受本声明限制）
+----------------------------------------------------------------
+本作品包含按各自许可授权使用的第三方素材，其权利归原作者所有，使用须遵守原许可：
+
+- 音效 "Crumbling" by Mike Koenig、"Blast" by SoundBible.com
+  —— CC BY 3.0，**必须署名**，https://soundbible.com
+- 音效 click_button / click_dialog / place_piece / flip_piece —— Mixkit Free License
+- 音效 countdown_7s（"Ticking Clock" by KevanGC）—— Public Domain
+- 字体 Noto Sans SC —— SIL Open Font License 1.1
+- 引擎 Godot Engine 4.6.3 —— MIT License
+
+完整来源与许可原文见 docs/audio_licenses.txt 与 tools/audio_source/来源与许可.txt。
+
+Third-party assets included in this work remain under their original licenses and
+are NOT covered by the restrictions above. See docs/audio_licenses.txt for details.
+
+----------------------------------------------------------------
+四、免责
+----------------------------------------------------------------
+本作品按「现状」提供，不附带任何明示或默示的担保，包括但不限于对适销性、
+特定用途适用性和非侵权性的担保。
+
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
+
+----------------------------------------------------------------
+授权咨询 / Licensing enquiries：20251182127@ucass.edu.cn

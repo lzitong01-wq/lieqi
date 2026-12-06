@@ -6,6 +6,10 @@ build/
 *.apk
 *.aab
 
+# 自定义 Android 模板（100 MB+，用 tools/make_android_template.py 本地生成）
+tools/android_template/*.apk
+tools/android_template/*.bak
+
 # 系统 / 编辑器
 .DS_Store
 Thumbs.db
