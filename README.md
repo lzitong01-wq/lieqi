@@ -266,6 +266,8 @@ powershell -ExecutionPolicy Bypass -File "tools\build_apk.ps1" -ProjectRoot .
 - Android 导出**默认使用 Godot 官方模板**（`custom_template/debug|release` 留空），任何装好 4.6.3 导出模板的机器都能直接导出；应用名由 `package/name="列棋"` 决定。如需模板级定制（把 `resources.arsc` 里的默认名 `ExportTest` 改成「列棋」），运行 `python tools/make_android_template.py --set-preset`，它会从官方模板生成 `tools/android_template/lieqi_template*.apk` 并把 `res://` 相对路径写回预设；这两个 APK 体积 100 MB+，已被 `.gitignore` 排除，不进仓库。
 - CSV 的 `.import` 设置为 `importer="keep"`，APK 内保留原始 CSV，运行时按 id 读取。
 - BGM 由 MP3 转 OGG（Vorbis q4）；音效为 `tools/gen_sfx_v2.py` 生成的 44.1 kHz 16-bit WAV。
+- `tools/build_apk.ps1` 的项目根、Godot、Android SDK 三个参数默认留空：按脚本所在位置、`GODOT_EXE`、`ANDROID_HOME` / `ANDROID_SDK_ROOT` 及常见安装路径自动探测，换机器不用改脚本。
+- 导出预设的 `exclude_filter` 已排除 `assets/art/source/*` 与 `assets/art/icon_p1/*`（制作期素材，运行时不加载），APK 相应减小。
 - 字体子集（约 965 字）包含 6 个 CSV 与所有 UI 文案。
 
 ## 九、与文档的差异 / 取舍

@@ -50,6 +50,27 @@ func _start_new_journey() -> void:
 	UIKit.goto_scene("res://scenes/story.tscn")
 
 
+## 填补按钮区与底部战绩之间的空白：一句话玩法 + 三幕结构
+func _make_hint_card() -> PanelContainer:
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UIKit.panel_style(
+		Color(0.05, 0.10, 0.13, 0.55), 16, Color(UIKit.COL_BORDER, 0.55), 1, false))
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_left", 16)
+	pad.add_theme_constant_override("margin_right", 16)
+	pad.add_theme_constant_override("margin_top", 10)
+	pad.add_theme_constant_override("margin_bottom", 10)
+	card.add_child(pad)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 5)
+	pad.add_child(box)
+	box.add_child(UIKit.make_label("点金色光圈部署，用夹子净化侵蚀",
+		16, UIKit.COL_ACCENT, HORIZONTAL_ALIGNMENT_CENTER))
+	box.add_child(UIKit.make_label("第一幕 村子的求救 · 第二幕 村外遭遇 · 第三幕 蘑菇大王",
+		14, UIKit.COL_MUTED, HORIZONTAL_ALIGNMENT_CENTER))
+	return card
+
+
 func _continue_journey() -> void:
 	if GameSettings.story_phase == "battle":
 		UIKit.goto_scene("res://scenes/game.tscn")
@@ -123,6 +144,9 @@ func _build() -> void:
 	about_btn.custom_minimum_size = Vector2(0, 62)
 	about_btn.pressed.connect(func() -> void: UIKit.goto_scene("res://scenes/about.tscn"))
 	col.add_child(about_btn)
+
+	col.add_child(UIKit.vspace(18))
+	col.add_child(_make_hint_card())
 
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL

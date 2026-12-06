@@ -20,17 +20,66 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$ProjectRoot = 'G:\GoDot\黑白棋',
-    [string]$GodotExe = 'D:\Godot_v4.6.3-stable_win64.exe',
+    # 留空则自动探测：项目根目录 = 本脚本的上一级
+    [string]$ProjectRoot = '',
+    # 留空则依次尝试 $env:GODOT_EXE、常见安装路径、PATH 里的 godot
+    [string]$GodotExe = '',
     [string]$Preset = 'Android',
     [string]$OutApk = 'build\othello-debug.apk',
-    [string]$AndroidSdk = 'D:\VS\GGS\Android\android-sdk',
+    # 留空则依次尝试 $env:ANDROID_HOME、$env:ANDROID_SDK_ROOT、常见路径
+    [string]$AndroidSdk = '',
+    [string]$TemplateVersion = '4.6.3.stable',
     [switch]$SkipImport,
     [switch]$SkipVerify,
     [switch]$SkipAlias
 )
 
 $ErrorActionPreference = 'Stop'
+
+# ---------- 路径自动探测（换机器不用改脚本） ----------
+function Resolve-ProjectRoot([string]$p) {
+    if ($p -ne '') { return (Resolve-Path -LiteralPath $p).Path }
+    return (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
+}
+
+function Resolve-GodotExe([string]$p) {
+    if ($p -ne '') { return $p }
+    if ($env:GODOT_EXE -and (Test-Path -LiteralPath $env:GODOT_EXE)) { return $env:GODOT_EXE }
+    $candidates = @(
+        'D:\Godot_v4.6.3-stable_win64.exe',
+        'C:\Godot\Godot_v4.6.3-stable_win64.exe',
+        (Join-Path $env:LOCALAPPDATA 'Programs\Godot\Godot_v4.6.3-stable_win64.exe'),
+        (Join-Path $env:ProgramFiles 'Godot\Godot_v4.6.3-stable_win64.exe')
+    )
+    foreach ($c in $candidates) {
+        if (Test-Path -LiteralPath $c) { return $c }
+    }
+    $cmd = Get-Command godot -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    return ''
+}
+
+function Resolve-AndroidSdk([string]$p) {
+    if ($p -ne '') { return $p }
+    foreach ($envName in @('ANDROID_HOME', 'ANDROID_SDK_ROOT')) {
+        $v = [Environment]::GetEnvironmentVariable($envName)
+        if ($v -and (Test-Path -LiteralPath $v)) { return $v }
+    }
+    $candidates = @(
+        (Join-Path $env:LOCALAPPDATA 'Android\Sdk'),
+        (Join-Path $env:USERPROFILE 'AppData\Local\Android\Sdk'),
+        'D:\VS\GGS\Android\android-sdk',
+        'C:\Android\Sdk'
+    )
+    foreach ($c in $candidates) {
+        if (Test-Path -LiteralPath $c) { return $c }
+    }
+    return ''
+}
+
+$ProjectRoot = Resolve-ProjectRoot $ProjectRoot
+$GodotExe = Resolve-GodotExe $GodotExe
+$AndroidSdk = Resolve-AndroidSdk $AndroidSdk
 
 function Fail([string]$msg) {
     Write-Host ""
@@ -57,8 +106,32 @@ function Invoke-Godot {
     )
     $so = [System.IO.Path]::GetTempFileName()
     $se = [System.IO.Path]::GetTempFileName()
-    $proc = Start-Process -FilePath $GodotExe -ArgumentList $GodotArgs -Wait -PassThru -NoNewWindow `
-        -RedirectStandardOutput $so -RedirectStandardError $se
+
+    # Windows 环境变量名不区分大小写：若同时存在 HTTPS_PROXY 与 https_proxy，
+    # Start-Process 构造环境字典时会因「重复键」直接抛异常。这里临时摘掉小写副本，
+    # 调用结束后原样恢复（导出本身不需要网络）。
+    $dupKeys = @('http_proxy', 'https_proxy', 'all_proxy', 'no_proxy')
+    $savedEnv = @{}
+    foreach ($k in $dupKeys) {
+        $v = [Environment]::GetEnvironmentVariable($k)
+        if ($null -ne $v) {
+            $savedEnv[$k] = $v
+            [Environment]::SetEnvironmentVariable($k, $null)
+        }
+    }
+    try {
+        # Godot 是 GUI 子系统程序，直接调用不会等待，必须用 Start-Process -Wait
+        $proc = Start-Process -FilePath $GodotExe -ArgumentList $GodotArgs -Wait -PassThru -NoNewWindow `
+            -RedirectStandardOutput $so -RedirectStandardError $se
+        $exitCode = $proc.ExitCode
+    } catch {
+        Fail ("启动 Godot 失败：" + $_.Exception.Message + "`n可执行文件: " + $GodotExe)
+    } finally {
+        foreach ($k in $savedEnv.Keys) {
+            [Environment]::SetEnvironmentVariable($k, $savedEnv[$k])
+        }
+    }
+
     $out = ''
     if (Test-Path -LiteralPath $so) { $out += [System.IO.File]::ReadAllText($so, [System.Text.Encoding]::UTF8) }
     if (Test-Path -LiteralPath $se) { $out += [System.IO.File]::ReadAllText($se, [System.Text.Encoding]::UTF8) }
@@ -68,10 +141,16 @@ function Invoke-Godot {
         Add-Content -LiteralPath $LogPath -Value $out -Encoding UTF8
     }
     if ($out) { Write-Host $out }
-    return $proc.ExitCode
+    return $exitCode
 }
 
 # ---------- 0. 基础校验 ----------
+if ([string]::IsNullOrWhiteSpace($GodotExe)) {
+    Fail @"
+找不到 Godot 可执行文件。请用 -GodotExe 指定，或设置环境变量 GODOT_EXE。
+例如： powershell -ExecutionPolicy Bypass -File tools\build_apk.ps1 -GodotExe "D:\Godot_v4.6.3-stable_win64.exe"
+"@
+}
 if (-not (Test-Path -LiteralPath $GodotExe)) {
     Fail "找不到 Godot 可执行文件: $GodotExe"
 }
@@ -86,7 +165,7 @@ if (-not (Select-String -LiteralPath $presetsFile -Pattern ('name="' + [regex]::
     Fail "export_presets.cfg 中不存在名为 `"$Preset`" 的导出预设。"
 }
 
-$templateDir = Join-Path $env:APPDATA 'Godot\export_templates\4.6.3.stable'
+$templateDir = Join-Path $env:APPDATA ('Godot\export_templates\' + $TemplateVersion)
 $templateApk = Join-Path $templateDir 'android_debug.apk'
 $templateApkRelease = Join-Path $templateDir 'android_release.apk'
 if (-not (Test-Path -LiteralPath $templateApk) -or -not (Test-Path -LiteralPath $templateApkRelease)) {
@@ -147,7 +226,10 @@ if ($exportCode -ne 0) {
 }
 
 # ---------- 4. 静态校验 ----------
-$btRoot = Join-Path $AndroidSdk 'build-tools'
+$btRoot = ''
+if (-not [string]::IsNullOrWhiteSpace($AndroidSdk)) {
+    $btRoot = Join-Path $AndroidSdk 'build-tools'
+}
 $btDir = $null
 if (Test-Path -LiteralPath $btRoot) {
     $btDir = Get-ChildItem -LiteralPath $btRoot -Directory -ErrorAction SilentlyContinue |
