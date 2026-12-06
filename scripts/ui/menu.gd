@@ -9,12 +9,15 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		_confirm_exit()
+		if get_node_or_null("Modal") == null:
+			_confirm_exit()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		_confirm_exit()
+		# 弹窗已经打开时，ESC 不再叠加新弹窗
+		if get_node_or_null("Modal") == null:
+			_confirm_exit()
 
 
 func _confirm_exit() -> void:
@@ -22,6 +25,36 @@ func _confirm_exit() -> void:
 		{"text": "退出", "primary": true, "callback": func() -> void: get_tree().quit()},
 		{"text": "继续游戏", "callback": func() -> void: pass},
 	])
+
+
+## 有存档时必须先确认，避免一键覆盖掉玩家进度
+func _on_start_pressed() -> void:
+	if not GameSettings.has_save():
+		_start_new_journey()
+		return
+	var stage := clampi(GameSettings.story_stage, 1, 5)
+	var where := "第 %d 幕" % clampi(stage, 1, 3)
+	if stage == 4:
+		where = "尾声"
+	elif stage >= 5:
+		where = "旅途的终点"
+	UIKit.show_modal(self, "开始新的旅程？",
+		"当前进度「%s」会被覆盖，无法恢复。\n想保留进度，点下面的「继续当前进度」。" % where,
+		[{"text": "覆盖并重来", "primary": true, "callback": _start_new_journey},
+		 {"text": "继续当前进度", "callback": _continue_journey}],
+		"icon_play")
+
+
+func _start_new_journey() -> void:
+	GameSettings.start_new_run()
+	UIKit.goto_scene("res://scenes/story.tscn")
+
+
+func _continue_journey() -> void:
+	if GameSettings.story_phase == "battle":
+		UIKit.goto_scene("res://scenes/game.tscn")
+	else:
+		UIKit.goto_scene("res://scenes/story.tscn")
 
 
 func _build() -> void:
@@ -66,9 +99,7 @@ func _build() -> void:
 
 	var start_btn := UIKit.make_button("开始新的旅程", true, 28)
 	start_btn.custom_minimum_size = Vector2(0, 76)
-	start_btn.pressed.connect(func() -> void:
-		GameSettings.start_new_run()
-		UIKit.goto_scene("res://scenes/story.tscn"))
+	start_btn.pressed.connect(_on_start_pressed)
 	col.add_child(start_btn)
 
 	if GameSettings.has_save():
@@ -80,11 +111,7 @@ func _build() -> void:
 			label = "继续 · 旅途的终点"
 		var cont := UIKit.make_button(label, false, 24, "icon_play")
 		cont.custom_minimum_size = Vector2(0, 62)
-		cont.pressed.connect(func() -> void:
-			if GameSettings.story_phase == "battle":
-				UIKit.goto_scene("res://scenes/game.tscn")
-			else:
-				UIKit.goto_scene("res://scenes/story.tscn"))
+		cont.pressed.connect(_continue_journey)
 		col.add_child(cont)
 
 	var settings_btn := UIKit.make_button("设 置", false, 26, "icon_gear")

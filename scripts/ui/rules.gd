@@ -205,4 +205,8 @@ func _toggle(index: int) -> void:
 
 
 func _go_back() -> void:
-	UIKit.goto_scene("res://scenes/difficulty.tscn")
+	# 回到进入规则页的那一页（关于 / 难度），而不是固定跳难度选择
+	var target := GameSettings.rules_back_scene
+	if target == "" or not ResourceLoader.exists(target):
+		target = "res://scenes/difficulty.tscn"
+	UIKit.goto_scene(target)

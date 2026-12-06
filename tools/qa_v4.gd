@@ -73,8 +73,10 @@ func _ready() -> void:
 		if empty >= 0:
 			break
 	if empty >= 0:
-		game.set("items", ["bomb", String(items[1]), String(items[2])])
-		var qty_arr: Array = game.get("item_qty")
+		# items 是 Array[String]，必须用同类型数组赋值，否则 set() 会静默失败
+		var bomb_items: Array[String] = ["bomb", String(items[1]), String(items[2])]
+		game.set("items", bomb_items)
+		var qty_arr: Array[int] = game.get("item_qty")
 		qty_arr[0] = 1
 		game.set("item_qty", qty_arr)
 		game.set("pending_item", "bomb")
@@ -85,12 +87,26 @@ func _ready() -> void:
 		var qty_after: Array = game.get("item_qty")
 		_check(int(qty_after[0]) == 0, "炸弹空格释放会消耗道具")
 
+	# 炸弹可能把场上单位炸光，导致双方都无处可下而直接结束对局。
+	# 这种情况下先重开一局，再测「重新开始」弹窗。
+	if bool(game.get("match_over")):
+		print("  [INFO] 炸弹清场导致对局结束，先重开一局再测弹窗")
+		game.call("_restart_match")
+		await _wait(2.5)
+		await _wait_player(game, 15.0)
+
 	# 重新开始弹窗：切换难度 + 关闭按钮
+	# 先等到「玩家回合 + 无动画 + 无残留弹窗」，避免时序抖动导致误判
 	await _wait_player(game, 10.0)
-	await _wait(0.3)
-	if game.get_node_or_null("Modal") != null:
-		game.call("_close_modal")
-		await _wait(0.2)
+	for i in 30:
+		if game.get_node_or_null("Modal") != null:
+			game.get_node("Modal").free()   # 立即释放，避免同名节点导致新弹窗被改名
+			await _wait(0.1)
+			continue
+		if not game.get("anim_busy") \
+				and int(game.get("current_color")) == int(game.get("player_color")):
+			break
+		await _wait(0.1)
 	game.call("_confirm_restart")
 	await _wait(0.6)
 	var modal := game.get_node_or_null("Modal")

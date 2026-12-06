@@ -21,6 +21,9 @@ var story_phase: String = "dialogue"
 var story_bg: String = "res://assets/art/bg_story.png"
 var tutorial_done: bool = false
 var total_cleansed: int = 0
+## 规则页的返回目标：从「关于」进就是关于，从「难度」进就是难度。
+## 只存在内存里，不写存档。
+var rules_back_scene: String = "res://scenes/difficulty.tscn"
 
 var _config := ConfigFile.new()
 

@@ -93,7 +93,9 @@ func _build() -> void:
 
 	var rules_btn := UIKit.make_button("游戏规则", false, 24, "icon_info")
 	rules_btn.custom_minimum_size = Vector2(0, 62)
-	rules_btn.pressed.connect(func() -> void: UIKit.goto_scene("res://scenes/rules.tscn"))
+	rules_btn.pressed.connect(func() -> void:
+		GameSettings.rules_back_scene = "res://scenes/about.tscn"
+		UIKit.goto_scene("res://scenes/rules.tscn"))
 	col.add_child(rules_btn)
 
 	var back_btn := UIKit.make_button("返回主菜单", true, 24)

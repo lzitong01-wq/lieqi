@@ -127,12 +127,15 @@ func _notification(what: int) -> void:
 		NOTIFICATION_APPLICATION_FOCUS_IN:
 			focused = true
 		NOTIFICATION_WM_GO_BACK_REQUEST:
-			_confirm_leave()
+			if get_node_or_null("Modal") == null:
+				_confirm_leave()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		_confirm_leave()
+		# 弹窗已经打开时，ESC 不再叠加新弹窗
+		if get_node_or_null("Modal") == null:
+			_confirm_leave()
 
 
 # ------------------------------------------------------------------ 界面
@@ -1521,7 +1524,7 @@ func _confirm_leave() -> void:
 	if anim_busy or current_color != player_color:
 		UIKit.show_toast(self, "等侵蚀行动结束再退出", 1.4)
 		return
-	UIKit.show_modal(self, "返回菜单？", "当前关卡不会保存，返回后可以从第一幕重新开始。", [
+	UIKit.show_modal(self, "返回菜单？", "本局进度不会保存，返回后可以从本关开头重新开始。", [
 		{"text": "返回菜单", "primary": true, "callback": func() -> void: UIKit.goto_scene("res://scenes/menu.tscn")},
 		{"text": "继续游戏", "callback": func() -> void: pass},
 	], "icon_back")

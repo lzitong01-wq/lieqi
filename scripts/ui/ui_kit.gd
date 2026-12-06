@@ -235,6 +235,12 @@ static func make_scroll_text(body: String, font_size: int = 24) -> ScrollContain
 static func show_modal(root: Control, title: String, body: String,
 		buttons: Array, icon_name: String = "", show_close: bool = false,
 		outside_close: bool = true) -> Control:
+	# 先清掉已有弹窗：否则新旧同名，Godot 会把新节点改名成 Modal2，
+	# 之后按名字查找/关闭都会失准，表现为弹窗叠着、按钮点不动。
+	for ch in root.get_children():
+		if ch.name == "Modal":
+			root.remove_child(ch)
+			ch.queue_free()
 	var overlay := Control.new()
 	overlay.name = "Modal"
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
