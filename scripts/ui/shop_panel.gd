@@ -4,7 +4,7 @@ extends Control
 
 signal closed
 
-const PANEL_W := 600
+const PANEL_W := 664
 
 var game: Node
 
@@ -14,7 +14,6 @@ var _animal_slots_box: VBoxContainer
 var _item_all_box: GridContainer
 var _animal_all_box: GridContainer
 var _modal_layer: Control
-var _toast_label: Label
 
 
 func setup(game_ref: Node) -> void:
@@ -46,21 +45,21 @@ func _build() -> void:
 
 	# 顶部：标题 + 货币 + 关闭
 	var header := HBoxContainer.new()
-	header.custom_minimum_size = Vector2(0, 50)
+	header.custom_minimum_size = Vector2(0, 60)
 	header.add_theme_constant_override("separation", 10)
 	col.add_child(header)
-	var title := UIKit.make_label("商店", 30, UIKit.COL_TEXT, HORIZONTAL_ALIGNMENT_LEFT, true)
+	var title := UIKit.make_label("商店", 34, UIKit.COL_TEXT, HORIZONTAL_ALIGNMENT_LEFT, true)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
-	_currency_label = UIKit.make_label("净化之气 8", 20, UIKit.COL_ACCENT, HORIZONTAL_ALIGNMENT_RIGHT, true)
+	_currency_label = UIKit.make_label("净化之气 8", 22, UIKit.COL_ACCENT, HORIZONTAL_ALIGNMENT_RIGHT, true)
 	header.add_child(_currency_label)
-	var close_btn := UIKit.make_icon_button("icon_close", 46)
+	var close_btn := UIKit.make_icon_button("icon_close", 52)
 	close_btn.pressed.connect(_close)
 	header.add_child(close_btn)
 
 	col.add_child(UIKit.make_label(
 		"点左侧槽位购买；点右侧种类查看详情并替换。只有场上已有的种类才能使用。",
-		16, UIKit.COL_MUTED))
+		18, UIKit.COL_MUTED))
 
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -68,7 +67,8 @@ func _build() -> void:
 	col.add_child(scroll)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 12)
+	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 16)
 	scroll.add_child(list)
 
 	# 道具区
@@ -84,7 +84,7 @@ func _build() -> void:
 	_animal_all_box = animal_section["all"]
 
 	var footer := UIKit.make_label(
-		"更换道具消耗 15 · 更换小动物消耗 11　｜　购买价格见右侧", 16, UIKit.COL_MUTED,
+		"更换道具消耗 15 · 更换小动物消耗 11　｜　购买价格见右侧", 18, UIKit.COL_MUTED,
 		HORIZONTAL_ALIGNMENT_CENTER)
 	col.add_child(footer)
 
@@ -96,42 +96,49 @@ func _build() -> void:
 
 func _make_section(title: String, field_title: String, all_title: String) -> Dictionary:
 	var panel := PanelContainer.new()
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panel.add_theme_stylebox_override("panel", UIKit.panel_style(
 		Color(0.05, 0.10, 0.13, 0.95), 20, UIKit.COL_BORDER, 1, true))
 	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 12)
-	margin.add_theme_constant_override("margin_right", 12)
-	margin.add_theme_constant_override("margin_top", 10)
-	margin.add_theme_constant_override("margin_bottom", 10)
+	margin.add_theme_constant_override("margin_left", 18)
+	margin.add_theme_constant_override("margin_right", 18)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
 	panel.add_child(margin)
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 8)
+	vbox.add_theme_constant_override("separation", 12)
+	vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	margin.add_child(vbox)
-	vbox.add_child(UIKit.make_label(title, 22, UIKit.COL_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, true))
+	vbox.add_child(UIKit.make_label(title, 26, UIKit.COL_ACCENT, HORIZONTAL_ALIGNMENT_LEFT, true))
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 14)
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vbox.add_child(row)
 
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.custom_minimum_size = Vector2(250, 0)
-	left.add_theme_constant_override("separation", 6)
+	left.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left.custom_minimum_size = Vector2(280, 0)
+	left.add_theme_constant_override("separation", 10)
 	row.add_child(left)
-	left.add_child(UIKit.make_label(field_title, 15, UIKit.COL_MUTED))
+	left.add_child(UIKit.make_label(field_title, 17, UIKit.COL_MUTED))
 	var field := VBoxContainer.new()
-	field.add_theme_constant_override("separation", 6)
+	field.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	field.add_theme_constant_override("separation", 10)
 	left.add_child(field)
 
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 6)
+	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 10)
 	row.add_child(right)
-	right.add_child(UIKit.make_label(all_title, 15, UIKit.COL_MUTED))
+	right.add_child(UIKit.make_label(all_title, 17, UIKit.COL_MUTED))
 	var all := GridContainer.new()
 	all.columns = 2
-	all.add_theme_constant_override("h_separation", 6)
-	all.add_theme_constant_override("v_separation", 6)
+	all.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	all.add_theme_constant_override("h_separation", 12)
+	all.add_theme_constant_override("v_separation", 12)
 	right.add_child(all)
 
 	return {"panel": panel, "field": field, "all": all}
@@ -199,8 +206,9 @@ func _rebuild_all_animals() -> void:
 
 func _make_type_button(icon_name: String, title: String, subtitle: String, bg: Color) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(0, 58)
+	b.custom_minimum_size = Vector2(0, 78)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.add_theme_stylebox_override("normal", UIKit.panel_style(bg, 14, UIKit.COL_BORDER, 1, false))
@@ -213,12 +221,12 @@ func _make_type_button(icon_name: String, title: String, subtitle: String, bg: C
 	pad.add_theme_constant_override("margin_right", 8)
 	b.add_child(pad)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 12)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad.add_child(row)
 	var icon := TextureRect.new()
 	icon.texture = UIKit.icon(icon_name)
-	icon.custom_minimum_size = Vector2(28, 28)
+	icon.custom_minimum_size = Vector2(40, 40)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -231,10 +239,10 @@ func _make_type_button(icon_name: String, title: String, subtitle: String, bg: C
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(info)
-	var name_label := UIKit.make_label(title, 17, UIKit.COL_TEXT, HORIZONTAL_ALIGNMENT_LEFT, true)
+	var name_label := UIKit.make_label(title, 21, UIKit.COL_TEXT, HORIZONTAL_ALIGNMENT_LEFT, true)
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info.add_child(name_label)
-	var sub := UIKit.make_label(subtitle, 13, UIKit.COL_MUTED)
+	var sub := UIKit.make_label(subtitle, 16, UIKit.COL_MUTED)
 	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info.add_child(sub)
 	b.pressed.connect(func() -> void:

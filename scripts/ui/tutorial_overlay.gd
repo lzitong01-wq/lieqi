@@ -70,10 +70,6 @@ func _dismiss_with_callback() -> void:
 	queue_free()
 
 
-func dismiss() -> void:
-	queue_free()
-
-
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED or what == NOTIFICATION_READY:
 		_place_tip()

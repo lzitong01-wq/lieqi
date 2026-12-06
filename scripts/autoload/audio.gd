@@ -144,17 +144,6 @@ func play_bgm(track: String) -> void:
 		_fade_tween.tween_property(_bgm_b, "volume_db", -80.0, FADE_TIME)
 
 
-func stop_bgm() -> void:
-	_current_track = ""
-	if _fade_tween != null and _fade_tween.is_valid():
-		_fade_tween.kill()
-	_fade_tween = create_tween()
-	_fade_tween.set_parallel(true)
-	for p in [_bgm_a, _bgm_b]:
-		if p.playing:
-			_fade_tween.tween_property(p, "volume_db", -80.0, 0.5)
-
-
 func play_sfx(key: String) -> void:
 	if GameSettings.muted:
 		return

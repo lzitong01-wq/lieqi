@@ -133,10 +133,6 @@ func is_old(index: int) -> bool:
 	return born_turn[index] < turn_index
 
 
-func unit_at(index: int) -> int:
-	return units[index]
-
-
 func is_immovable(index: int) -> bool:
 	return (flags[index] & (FLAG_ROCK | FLAG_SPECIAL)) != 0 or cell_kind[index] == CELL_FIXED
 
@@ -473,14 +469,6 @@ func mushroom_count() -> int:
 	return amount
 
 
-func mushroom_cells() -> PackedInt32Array:
-	var out := PackedInt32Array()
-	for i in mushrooms.size():
-		if mushrooms[i] != 0:
-			out.append(i)
-	return out
-
-
 ## 把所有蘑菇变成指定颜色的村民，返回变化的格子。
 func convert_mushrooms(color: int) -> PackedInt32Array:
 	var out := PackedInt32Array()
@@ -562,18 +550,6 @@ func clone() -> ReversiEngine:
 	e.turn_index = turn_index
 	e.next_number = next_number
 	return e
-
-
-func disc_score(color: int) -> int:
-	return count(color) - count(opponent(color))
-
-
-func corner_indices() -> PackedInt32Array:
-	var out := PackedInt32Array()
-	var corners: Array[int] = [0, n - 1, (n - 1) * n, n * n - 1]
-	for p in corners:
-		out.append(p)
-	return out
 
 
 func stable_count(color: int) -> int:

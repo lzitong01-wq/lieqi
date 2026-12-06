@@ -305,11 +305,6 @@ func _corner_threats(e: ReversiEngine, color: int) -> float:
 	return float(count) / 4.0
 
 
-## 特殊棋子旧接口（v1 用）；v2 由小动物接管，保留以免旧引用报错。
-func should_use_special(e: ReversiEngine, color: int, cell: int, remaining: int) -> bool:
-	return false
-
-
 ## 小动物选择：返回 {unit, cell, cover}；不使用则返回 {}。
 func choose_unit(e: ReversiEngine, color: int, available: Dictionary) -> Dictionary:
 	if difficulty == DIFF_EASY:

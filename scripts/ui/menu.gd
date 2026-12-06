@@ -145,6 +145,13 @@ func _build() -> void:
 	about_btn.pressed.connect(func() -> void: UIKit.goto_scene("res://scenes/about.tscn"))
 	col.add_child(about_btn)
 
+	# 首页「6 元礼包」：看着像充值入口，但点了永远没有反应
+	var gift_btn := UIKit.make_button("6 元礼包", false, 19, "res://assets/art/coin_medal.png")
+	gift_btn.custom_minimum_size = Vector2(240, 52)
+	gift_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	gift_btn.pressed.connect(func() -> void: pass)
+	col.add_child(gift_btn)
+
 	col.add_child(UIKit.vspace(18))
 	col.add_child(_make_hint_card())
 

@@ -37,6 +37,12 @@ var moves_played := 0
 var extra_turn_next := false
 var ui_blocked := false
 
+## 悔棋 / 广告复活用：玩家落子前的局面快照
+var _undo_snapshot: Dictionary = {}
+## 金币充值页（纯展示，充值选项无实际效果）
+var _recharge_panel: Control = null
+var _undo_btn: Button
+
 var pending_item := ""
 var pending_item_index := -1
 var pending_animal := ReversiEngine.UNIT_VILLAGER
@@ -85,7 +91,6 @@ var _item_row: HBoxContainer
 var _animal_row: HBoxContainer
 var _header: HBoxContainer
 var _tools: HBoxContainer
-var _tutorial_banner: PanelContainer
 
 # 长按道具/小动物查看效果
 var _lp_timer: Timer
@@ -133,6 +138,10 @@ func _notification(what: int) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
+		# 充值页打开时，ESC 只关闭充值页
+		if _recharge_panel != null and is_instance_valid(_recharge_panel):
+			_close_recharge()
+			return
 		# 弹窗已经打开时，ESC 不再叠加新弹窗
 		if get_node_or_null("Modal") == null:
 			_confirm_leave()
@@ -156,7 +165,8 @@ func _build_ui() -> void:
 	top_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(top_spacer)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
+	# 收紧棋盘与上/下 UI 之间的空隙（屏幕边距保持原样）
+	col.add_theme_constant_override("separation", 2)
 	page.add_child(col)
 	var bottom_spacer := Control.new()
 	bottom_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -178,7 +188,7 @@ func _build_ui() -> void:
 
 	var coin_chip := PanelContainer.new()
 	_coin_chip = coin_chip
-	coin_chip.custom_minimum_size = Vector2(96, 36)
+	coin_chip.custom_minimum_size = Vector2(130, 36)
 	coin_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	coin_chip.add_theme_stylebox_override("panel", UIKit.panel_style(Color("#132731"), 14, UIKit.COL_BORDER, 1, false))
 	_header.add_child(coin_chip)
@@ -196,8 +206,22 @@ func _build_ui() -> void:
 	coin_row.add_child(coin_icon)
 	_coin_label = UIKit.make_label("8", 19, UIKit.COL_TEXT, HORIZONTAL_ALIGNMENT_CENTER, true)
 	coin_row.add_child(_coin_label)
+	# 金币旁的加号：打开金币充值页（纯展示）
+	var add_btn := Button.new()
+	add_btn.text = "+"
+	add_btn.focus_mode = Control.FOCUS_NONE
+	add_btn.custom_minimum_size = Vector2(26, 28)
+	add_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	add_btn.add_theme_font_size_override("font_size", 20)
+	add_btn.add_theme_color_override("font_color", UIKit.COL_ACCENT)
+	add_btn.add_theme_color_override("font_hover_color", Color.WHITE)
+	add_btn.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	add_btn.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+	add_btn.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+	add_btn.pressed.connect(_open_recharge)
+	coin_row.add_child(add_btn)
 
-	# 工具：提示 / 倒计时 / 重新开始
+	# 工具：提示 / 悔棋 / 倒计时 / 重新开始
 	_tools = HBoxContainer.new()
 	_tools.custom_minimum_size = Vector2(0, 44)
 	_tools.add_theme_constant_override("separation", 8)
@@ -207,6 +231,11 @@ func _build_ui() -> void:
 	_hint_btn.custom_minimum_size = Vector2(0, 44)
 	_hint_btn.pressed.connect(_on_hint_pressed)
 	_tools.add_child(_hint_btn)
+	# 悔棋：点一下询问是否看广告回到我方上一步
+	_undo_btn = UIKit.make_button("悔棋", false, 17, "icon_back")
+	_undo_btn.custom_minimum_size = Vector2(84, 44)
+	_undo_btn.pressed.connect(_confirm_undo)
+	_tools.add_child(_undo_btn)
 	_timer_panel = PanelContainer.new()
 	_timer_panel.custom_minimum_size = Vector2(128, 44)
 	_timer_panel.add_theme_stylebox_override("panel", UIKit.panel_style(Color("#12242C"), 14, UIKit.COL_BORDER, 1, false))
@@ -236,14 +265,14 @@ func _build_ui() -> void:
 	col.add_child(_board_holder)
 	_board_box = VBoxContainer.new()
 	_board_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_board_box.add_theme_constant_override("separation", 10)
+	_board_box.add_theme_constant_override("separation", 2)
 	_board_holder.add_child(_board_box)
 	_board = BoardView.new()
 	_board.custom_minimum_size = Vector2(320, 320)
 	_board.cell_clicked.connect(_on_cell_clicked)
 	_board_box.add_child(_board)
 	var status_card := PanelContainer.new()
-	status_card.custom_minimum_size = Vector2(0, 120)
+	status_card.custom_minimum_size = Vector2(0, 96)
 	status_card.add_theme_stylebox_override("panel",
 		UIKit.panel_style(Color(0.05, 0.08, 0.10, 0.92), 18, UIKit.COL_BORDER, 1, true))
 	_board_box.add_child(status_card)
@@ -314,7 +343,7 @@ func _build_ui() -> void:
 func _fit_board() -> void:
 	if _board == null or _board_holder == null:
 		return
-	var s := minf(_board_holder.size.x, _board_holder.size.y - 130.0)
+	var s := minf(_board_holder.size.x, _board_holder.size.y - 100.0)
 	s = maxf(s, 240.0)
 	_board.custom_minimum_size = Vector2(s, s)
 
@@ -682,6 +711,7 @@ func _is_wolf_cover_target(cell: int) -> bool:
 func _do_move(cell: int, color: int, unit_type: int, cover: bool) -> void:
 	if match_over:
 		return
+	_capture_snapshot(color)
 	# 绒尾灵鼬：先直接变成敌方单位，再给我方一个额外回合
 	if unit_type == ReversiEngine.UNIT_FOX and not cover:
 		_do_fox_move(cell, color)
@@ -790,6 +820,7 @@ func _do_move(cell: int, color: int, unit_type: int, cover: bool) -> void:
 
 ## 绒尾灵鼬：不执行我方夹子转化，直接以敌方单位落子，然后获得额外回合。
 func _do_fox_move(cell: int, color: int) -> void:
+	# 快照已由 _do_move 在派发前抓取，这里不要重复抓
 	anim_busy = true
 	_stop_timer()
 	_board.clear_hint()
@@ -1433,6 +1464,197 @@ func _show_tutorial_complete() -> void:
 		[{"text": "出发", "primary": true, "callback": func() -> void: pass}], "icon_star")
 
 
+# ------------------------------------------------------------------ 悔棋 / 广告复活（无真实广告，点了直接生效）
+func _capture_snapshot(color: int) -> void:
+	## 只在玩家落子前留快照；AI 自己的回合不覆盖，保证「回到我方上一步」。
+	if color != player_color or engine == null:
+		return
+	var saved_items: Array[String] = []
+	for id in items:
+		saved_items.append(String(id))
+	var saved_qty: Array[int] = []
+	for q in item_qty:
+		saved_qty.append(int(q))
+	var saved_animals: Array[int] = []
+	for u in animal_types:
+		saved_animals.append(int(u))
+	_undo_snapshot = {
+		"engine": engine.clone(),
+		"coins": coins,
+		"hints_left": hints_left,
+		"hint_used_turn": hint_used_turn,
+		"hint_cell_turn": hint_cell_turn,
+		"timeout_count": timeout_count,
+		"current_color": current_color,
+		"moves_played": moves_played,
+		"extra_turn_next": extra_turn_next,
+		"items": saved_items,
+		"item_qty": saved_qty,
+		"animal_types": saved_animals,
+		"animal_uses": animal_uses.duplicate(),
+		"pending_item": pending_item,
+		"pending_item_index": pending_item_index,
+		"pending_animal": pending_animal,
+		"post_place_item": post_place_item,
+		"total_cleansed": GameSettings.total_cleansed,
+	}
+
+
+func _restore_snapshot() -> bool:
+	if _undo_snapshot.is_empty() or engine == null:
+		return false
+	var s: Dictionary = _undo_snapshot
+	engine = (s["engine"] as ReversiEngine).clone()
+	coins = int(s["coins"])
+	hints_left = int(s["hints_left"])
+	hint_used_turn = bool(s["hint_used_turn"])
+	hint_cell_turn = int(s["hint_cell_turn"])
+	timeout_count = int(s["timeout_count"])
+	current_color = int(s["current_color"])
+	moves_played = int(s["moves_played"])
+	extra_turn_next = bool(s["extra_turn_next"])
+	# 类型化数组必须逐项构造，直接赋无类型数组会被 Godot 静默忽略
+	var restored_items: Array[String] = []
+	for id in (s["items"] as Array):
+		restored_items.append(String(id))
+	items = restored_items
+	var restored_qty: Array[int] = []
+	for q in (s["item_qty"] as Array):
+		restored_qty.append(int(q))
+	item_qty = restored_qty
+	var restored_animals: Array[int] = []
+	for u in (s["animal_types"] as Array):
+		restored_animals.append(int(u))
+	animal_types = restored_animals
+	animal_uses = (s["animal_uses"] as Dictionary).duplicate()
+	pending_item = String(s["pending_item"])
+	pending_item_index = int(s["pending_item_index"])
+	pending_animal = int(s["pending_animal"])
+	post_place_item = String(s["post_place_item"])
+	GameSettings.total_cleansed = int(s["total_cleansed"])
+	GameSettings.save_settings()
+
+	match_over = false
+	anim_busy = false
+	ui_blocked = false
+	Audio.stop_warn()
+	_board.snap()
+	_board.set_engine(engine, player_color)
+	_board.set_legal(engine.legal_moves(player_color))
+	_board.clear_hint()
+	_board.clear_target()
+	_board.interactive = true
+	_refresh_ui()
+	_set_status("已回到你的上一步，请重新落子")
+	_start_timer()
+	_undo_snapshot = {}
+	return true
+
+
+func _confirm_undo() -> void:
+	if match_over or anim_busy or ui_blocked:
+		return
+	if current_color != player_color:
+		UIKit.show_toast(self, "当前还不是你的回合", 1.2)
+		return
+	if _undo_snapshot.is_empty():
+		UIKit.show_toast(self, "本局还没有可以悔棋的步骤", 1.4)
+		return
+	if get_node_or_null("Modal") != null:
+		return
+	UIKit.show_modal(self, "看广告悔棋？", "观看广告后回到你的上一步，棋盘与货币都会还原。", [
+		{"text": "看广告并悔棋", "primary": true, "callback": _ad_undo},
+		{"text": "取消", "callback": func() -> void: pass},
+	], "icon_back")
+
+
+func _ad_undo() -> void:
+	_restore_snapshot()
+
+
+func _ad_revive() -> void:
+	var restored := _restore_snapshot()
+	# 刚才那次失败已经记进战绩，无论走哪条复活路径都撤销这次记录
+	GameSettings.losses = maxi(0, GameSettings.losses - 1)
+	GameSettings.save_settings()
+	if not restored:
+		_restart_match()
+
+
+# ------------------------------------------------------------------ 金币充值（纯展示，选项无实际效果）
+func _open_recharge() -> void:
+	if match_over or ui_blocked or current_color != player_color:
+		return
+	if _recharge_panel != null and is_instance_valid(_recharge_panel):
+		return
+	ui_blocked = true
+	_stop_timer()
+
+	var layer := Control.new()
+	layer.name = "RechargePanel"
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(layer)
+	_recharge_panel = layer
+
+	var dim := ColorRect.new()
+	dim.color = Color(0.01, 0.03, 0.05, 0.82)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(center)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(620, 0)
+	panel.add_theme_stylebox_override("panel", UIKit.panel_style(Color("#122A34"), 24, UIKit.COL_BORDER, 1, true))
+	center.add_child(panel)
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_left", 24)
+	pad.add_theme_constant_override("margin_right", 24)
+	pad.add_theme_constant_override("margin_top", 22)
+	pad.add_theme_constant_override("margin_bottom", 22)
+	panel.add_child(pad)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 16)
+	pad.add_child(box)
+	box.add_child(UIKit.make_title("金币充值", 34))
+	box.add_child(UIKit.make_label("选择充值金额", 18, UIKit.COL_MUTED, HORIZONTAL_ALIGNMENT_CENTER))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	box.add_child(grid)
+	for spec in [["6 元", "60 金币"], ["30 元", "300 金币"],
+			["68 元", "680 金币"], ["128 元", "1280 金币"]]:
+		var b := Button.new()
+		b.text = "%s · %s" % [spec[0], spec[1]]
+		b.custom_minimum_size = Vector2(0, 68)
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_size_override("font_size", 21)
+		b.add_theme_font_override("font", UIKit.font_bold())
+		b.add_theme_color_override("font_color", UIKit.COL_TEXT)
+		b.add_theme_stylebox_override("normal", UIKit.panel_style(UIKit.COL_PANEL_HI, 16, UIKit.COL_BORDER, 1, false))
+		b.add_theme_stylebox_override("hover", UIKit.panel_style(Color("#1B3E49"), 16, UIKit.COL_ACCENT, 1, false))
+		b.add_theme_stylebox_override("pressed", UIKit.panel_style(UIKit.COL_PANEL_HI, 16, UIKit.COL_BORDER, 1, false))
+		# 故意不连接任何信号：选哪个金额都没有反应
+		grid.add_child(b)
+	var back_btn := UIKit.make_button("返回", true, 24)
+	back_btn.custom_minimum_size = Vector2(0, 60)
+	back_btn.pressed.connect(_close_recharge)
+	box.add_child(back_btn)
+
+
+func _close_recharge() -> void:
+	if _recharge_panel != null and is_instance_valid(_recharge_panel):
+		_recharge_panel.queue_free()
+	_recharge_panel = null
+	ui_blocked = false
+	if current_color == player_color and not match_over:
+		timer_running = true
+		_update_timer_ui()
+
+
 # ------------------------------------------------------------------ 结算
 func _finish_by_count() -> void:
 	var p := engine.count(player_color)
@@ -1479,7 +1701,8 @@ func _finish_match(won: bool, reason: String) -> void:
 	else:
 		UIKit.show_modal(self, "失败",
 			"\n".join(lines),
-			[{"text": "重新挑战", "primary": true, "callback": _restart_match},
+			[{"text": "看广告复活", "primary": true, "callback": _ad_revive},
+			 {"text": "重新挑战", "callback": _restart_match},
 			 {"text": "调整难度", "callback": _open_difficulty},
 			 {"text": "返回菜单", "callback": func() -> void: UIKit.goto_scene("res://scenes/menu.tscn")}],
 			"icon_info")
@@ -1541,6 +1764,8 @@ func _refresh_ui() -> void:
 		_objective_label.text = "目标：净化侵蚀 · 本关 %d×%d · %s · 提示 %d" % [
 			engine.n, engine.n, DIFF_NAMES[difficulty], hints_left]
 	_hint_btn.disabled = hints_left <= 0 or current_color != player_color or match_over
+	if _undo_btn != null:
+		_undo_btn.disabled = _undo_snapshot.is_empty() or current_color != player_color or match_over
 	_turn_label.text = ""
 	if not match_over:
 		_turn_label.text = "我方回合" if current_color == player_color else "侵蚀回合"

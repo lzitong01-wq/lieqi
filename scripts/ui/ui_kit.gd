@@ -34,17 +34,6 @@ static func icon(icon_name: String) -> Texture2D:
 	return tex("res://assets/art/icons/%s.svg" % icon_name)
 
 
-## 像素素材显示：统一最近邻，避免缩放模糊。
-static func pixel_filter(node: CanvasItem) -> void:
-	node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-
-
-static func disc_tex(color: int) -> Texture2D:
-	if color == 1:
-		return tex("res://assets/art/disc_black.png")
-	return tex("res://assets/art/disc_white.png")
-
-
 static func font_regular() -> Font:
 	return load("res://assets/fonts/NotoSansSC-Regular.ttf")
 
@@ -200,34 +189,6 @@ static func vspace(height: int) -> Control:
 	c.custom_minimum_size = Vector2(0, height)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return c
-
-
-static func hspace(width: int) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size = Vector2(width, 0)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return c
-
-
-static func full_rect(child: Control) -> Control:
-	child.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	return child
-
-
-static func make_scroll_text(body: String, font_size: int = 24) -> ScrollContainer:
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var list := VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 14)
-	var label := UIKit.make_label(body, font_size, UIKit.COL_TEXT)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	list.add_child(label)
-	scroll.add_child(list)
-	return scroll
 
 
 ## 通用模态框。buttons: [{text, primary, callback}]
