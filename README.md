@@ -28,7 +28,7 @@
 | 手机桌面图标 | 16×16 ICO「精灵-0001」最近邻放大：自适应图标 + 192px 旧版图标 |
 | 启动 / 菜单封面 | 同一 ICO：`splash.png` 启动闪现、菜单封面、关于页图 |
 | 工程 | 本仓库根目录（含 `project.godot`，Godot 4.6.3 可直接打开） |
-| 截图 | `docs/screenshots/`（20 张界面 + 6 张布局图 + 拼图） |
+| 截图 | `docs/screenshots/`（22 张界面 + 3 张布局图 + 拼图） |
 
 ![主菜单](docs/screenshots/01_menu.png)
 ![启动封面](assets/art/cover/splash.png)
@@ -265,11 +265,11 @@ powershell -ExecutionPolicy Bypass -File "tools\build_apk.ps1" -ProjectRoot .
 - `qa_flow`：**15/15 PASS**（0000→战斗1→0001/0002→难度→战斗2→0003/0004→难度→Boss→0005→结局，含存档）。
 - `qa_v3`：**11/11 PASS**（商店计时、直购 3 个、炸蘑菇、绒尾灵鼬、蘑菇 5 朵转化）。
 - `qa_v4`：**18/18 PASS**（商店 UI 多买、长按效果且计时不停、炸弹空格、重开弹窗切换难度/×、外点关闭、小尖尖、P2 立绘）。
-- `qa_v5`：**21/21 PASS**（18 个音效文件/缓存、四首 BGM 切换、对局 battle 轨、提示同轮不重复扣次数/不改结果、1 秒黑屏、状态卡、金币飞行生成/回收）。
+- `qa_v5`：**20/20 PASS**（18 个音效文件/缓存、四首 BGM 切换、对局 battle 轨、提示同轮不重复扣次数/不改结果、1 秒黑屏、状态卡、金币飞行生成/回收）。
 - `qa_tutorial`：**6/6 PASS**。
 - `qa_boss` / `qa_ending` / `qa_layout` / `qa_shots_v3`：**全部 PASS**。
 - `qa_fixes`：**24/24 PASS**（BGM 交叉淡入后非静音、AI 终局从当前行动方计价、狗撞盾只判定一次、悔棋快照跨局清空、广告悔棋恢复、充值页选金额无效果、两个金币原样 MP3 可加载且金币动画播放 `coin_clink`）。
-- 截图：32 张 720×1280；720×1280 布局检查无溢出。
+- 截图：22 张界面 + 3 张布局（720×1280）+ 1 张拼图，共 26 张；布局检查无溢出。
 - APK：`com.dsh.reversi` / versionCode 10 / 4.3.0 / label **列棋** / portrait / arm64 / VIBRATE；6 个 CSV、4 首 BGM、18 个音效已打包；apksigner 通过。
 
 **素材生成工具的唯一权威管线**：音效以 `tools/gen_sfx_v2.py` 为准（`tools/audio_source/` 是只读原件）；`tools/gen_audio.py` 是早期版本，会覆盖 `assets/audio/sfx/` 与 `assets/audio/manifest.json`，**不要在当前工程上运行**。字体用 `tools/make_font.py`（依赖 fontTools，源字体可用环境变量 `NOTO_SANS_SC_VF` 指定）。

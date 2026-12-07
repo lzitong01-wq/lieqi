@@ -11,7 +11,7 @@ LABELS = {
     "01_menu": "主菜单（列棋）",
     "02_story_act1": "第一幕剧情",
     "03_story_act2": "第二幕剧情",
-    "04_story_act3": "蘑菇大王（P1）",
+    "04_story_act3": "蘑菇大王（P2 像素立绘）",
     "05_story_epilogue": "尾声对话",
     "06_difficulty": "难度选择",
     "07_game_8": "对局 · 8×8",
