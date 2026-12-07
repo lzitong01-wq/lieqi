@@ -24,6 +24,7 @@ const DIFFS := [
 
 var _act := 1
 var _cards: Array[PanelContainer] = []
+var _last_card_click_msec := 0
 
 
 func _ready() -> void:
@@ -184,11 +185,17 @@ func _make_card(index: int) -> PanelContainer:
 			pressed = true
 		elif event is InputEventScreenTouch and event.pressed:
 			pressed = true
-		if pressed:
-			if forced:
-				UIKit.show_toast(self, "第一幕固定为简单难度", 1.5)
-			else:
-				_start(index)
+		if not pressed:
+			return
+		# 触摸会同时产生 ScreenTouch 与模拟 MouseButton，去抖避免进入对局两次
+		var now := Time.get_ticks_msec()
+		if now - _last_card_click_msec < 80:
+			return
+		_last_card_click_msec = now
+		if forced:
+			UIKit.show_toast(self, "第一幕固定为简单难度", 1.5)
+		else:
+			_start(index)
 	)
 	return panel
 

@@ -38,11 +38,11 @@ theme/custom="res://assets/ui/theme.tres"
 
 [input_devices]
 
-# 两种模拟都关掉：否则同一次点击会同时产生 ScreenTouch 与 MouseButton，
-# 而 story / board_view / difficulty 都同时处理这两种事件 → 一次点击触发两次。
-# 关闭后：鼠标只发 MouseButton，触摸只发 ScreenTouch，代码两条分支各自覆盖。
+# 触摸必须模拟鼠标，否则 Godot 的 Button 在手机上收不到点击（首页按钮全失效）。
+# 鼠标不模拟触摸，避免电脑端一次点击同时产生 MouseButton 与 ScreenTouch。
+# 手机触摸会同时产生 ScreenTouch 与 MouseButton，相关界面已用局部去抖防止重复响应。
 pointing/emulate_touch_from_mouse=false
-pointing/emulate_mouse_from_touch=false
+pointing/emulate_mouse_from_touch=true
 
 [rendering]
 

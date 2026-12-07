@@ -230,7 +230,8 @@ from https://soundbible.com, licensed under CC BY 3.0.
 │  ├─ qa_flow.gd + qa_flow_monitor.gd
 │  ├─ qa_v3.gd  qa_v4.gd  qa_v5.gd  qa_tutorial.gd
 │  ├─ qa_shots_v3.gd  qa_layout.gd  qa_boss.gd  qa_ending.gd
-│  └─ qa_fixes.gd                          # 本轮修复专项回归
+│  ├─ qa_fixes.gd                          # 修复专项回归
+│  └─ qa_touch.gd                          # 真实触摸输入门禁（手机按钮可点）
 ├─ docs/screenshots/ + docs/pixel_preview_*.png
 └─ build/                                  # 列棋.apk / 列棋_源码_v4.3.0.zip / 校验日志
 ```
@@ -251,6 +252,7 @@ powershell -ExecutionPolicy Bypass -File "tools\build_apk.ps1" -ProjectRoot .
 & godot --path . --resolution 720x1280 res://tools/qa_tutorial.tscn
 & godot --path . --resolution 720x1280 res://tools/qa_shots_v3.tscn
 & godot --path . --resolution 720x1280 res://tools/qa_fixes.tscn
+& godot --path . --resolution 720x1280 res://tools/qa_touch.tscn
 ```
 
 所有 QA 脚本启动时都会调用 `GameSettings.enable_qa_save()` 切换到 `user://settings_qa.cfg`，
@@ -269,6 +271,7 @@ powershell -ExecutionPolicy Bypass -File "tools\build_apk.ps1" -ProjectRoot .
 - `qa_tutorial`：**6/6 PASS**。
 - `qa_boss` / `qa_ending` / `qa_layout` / `qa_shots_v3`：**全部 PASS**。
 - `qa_fixes`：**24/24 PASS**（BGM 交叉淡入后非静音、AI 终局从当前行动方计价、狗撞盾只判定一次、悔棋快照跨局清空、广告悔棋恢复、充值页选金额无效果、两个金币原样 MP3 可加载且金币动画播放 `coin_clink`）。
+- `qa_touch`：**3/3 PASS**（`emulate_mouse_from_touch` 开启、`InputEventScreenTouch` 经触摸转鼠标可触发标准 `Button.pressed`、同一次触摸产生 ScreenTouch + 模拟 MouseButton 两组事件）。这是手机首页全部按钮失效回归的专项门禁：旧 QA 用 `emit_signal("pressed")` 绕过输入层测不出来，本脚本走真实输入路径；反向验证把该配置改成 `false` 时 3 项全 FAIL。**必须窗口模式运行**，headless 下 GUI 不分发输入。
 - 截图：22 张界面 + 3 张布局（720×1280）+ 1 张拼图，共 26 张；布局检查无溢出。
 - APK：`com.dsh.reversi` / versionCode 10 / 4.3.0 / label **列棋** / portrait / arm64 / VIBRATE；6 个 CSV、4 首 BGM、18 个音效已打包；apksigner 通过。
 

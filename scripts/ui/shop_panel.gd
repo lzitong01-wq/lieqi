@@ -266,10 +266,15 @@ func _modal_base() -> Control:
 	dim.color = Color(0.01, 0.02, 0.03, 0.65)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim_closed := false
 	dim.gui_input.connect(func(event: InputEvent) -> void:
+		if dim_closed:
+			return
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			dim_closed = true
 			_clear_modal()
 		elif event is InputEventScreenTouch and event.pressed:
+			dim_closed = true
 			_clear_modal())
 	_modal_layer.add_child(dim)
 	var center := CenterContainer.new()

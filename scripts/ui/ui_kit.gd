@@ -211,12 +211,15 @@ static func show_modal(root: Control, title: String, body: String,
 	var dim := ColorRect.new()
 	dim.color = Color(0.01, 0.03, 0.05, 0.62)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var dim_closed := false
 	dim.gui_input.connect(func(event: InputEvent) -> void:
-		if not outside_close:
+		if not outside_close or dim_closed:
 			return
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			dim_closed = true
 			overlay.queue_free()
 		elif event is InputEventScreenTouch and event.pressed:
+			dim_closed = true
 			overlay.queue_free())
 	overlay.add_child(dim)
 
