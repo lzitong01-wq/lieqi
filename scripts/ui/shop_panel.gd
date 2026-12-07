@@ -397,7 +397,8 @@ func _open_purchase(kind: String, slot: int) -> void:
 			ok = game.call("buy_animal", unit, q)
 		if ok:
 			if Audio != null:
-				Audio.play_sfx("coin")
+				# 商店交易的电子提示音，与对局金币入袋声区分开。
+				Audio.play_sfx("coin_game_touch")
 			_toast("购买成功")
 			_clear_modal()
 			_refresh()

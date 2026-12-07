@@ -67,21 +67,38 @@ Copyright (c) 2007-2026 Juan Linietsky, Ariel Manzur and the Godot Engine commun
    CC BY 3.0 —— 必须署名
 
 --------------------------------------------------
-四、音效：9 个程序化合成音
+四、音效：2 个金币音效（原样 MP3，未转码）
+--------------------------------------------------
+以下两个文件按位原样交付，未裁剪、未转码、未调音量，直接以 MP3 进包。
+
+1) coin_clink.mp3
+   Mixkit #1993 "Clinking coins"
+   https://assets.mixkit.co/active_storage/sfx/1993/1993-preview.mp3
+   Mixkit Free License（商用/非商用免费，无需署名）
+   用在本局获得金币、金币飞行动画开始时。
+
+2) coin_game_touch.mp3
+   Mixkit #3217 "Game coin touch"
+   https://assets.mixkit.co/active_storage/sfx/3217/3217-preview.mp3
+   Mixkit Free License（商用/非商用免费，无需署名）
+   用在商店购买成功时。
+
+--------------------------------------------------
+五、音效：9 个程序化合成音
 --------------------------------------------------
 以下音效由 tools/gen_sfx_v2.py 使用 numpy 程序化生成，无第三方素材：
 sfx_tick / sfx_hint / sfx_item / sfx_coin / sfx_special / sfx_win / sfx_lose /
 sfx_blackout / sfx_error
 
 --------------------------------------------------
-五、4 首 BGM
+六、4 首 BGM
 --------------------------------------------------
 bgm_peace / bgm_depart / bgm_battle / bgm_truth
 来源：项目提供的剧情 MP3，经 ffmpeg 转码为 OGG Vorbis q4。
 未改调、未裁剪。
 
 --------------------------------------------------
-六、CC BY 3.0 署名（中英文）
+七、CC BY 3.0 署名（中英文）
 --------------------------------------------------
 中文：
   音效 "Crumbling"（Mike Koenig）与 "Blast"（SoundBible.com），来源 https://soundbible.com，

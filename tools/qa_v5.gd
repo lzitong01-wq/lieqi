@@ -14,7 +14,7 @@ func _ready() -> void:
 		if not ResourceLoader.exists(String(Audio.SFX_FILES[k])):
 			missing.append(String(k))
 	_check(missing.is_empty(), "全部音效文件存在（缺 %s）" % str(missing))
-	_check((Audio.get("_sfx_cache") as Dictionary).size() >= 16, "音效缓存已加载 16 个")
+	_check((Audio.get("_sfx_cache") as Dictionary).size() >= 18, "音效缓存已加载 18 个（含两个金币原样 MP3）")
 
 	# BGM 四轨加载/切换
 	for t in ["peace", "depart", "battle", "truth"]:

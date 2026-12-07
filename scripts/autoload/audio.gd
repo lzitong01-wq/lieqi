@@ -23,6 +23,9 @@ const SFX_FILES := {
 	"dialog": "res://assets/audio/sfx/sfx_dialog.wav",
 	"blackout": "res://assets/audio/sfx/sfx_blackout.wav",
 	"coin": "res://assets/audio/sfx/sfx_coin.wav",
+	# 用户提供的真实金币音效，原样 MP3，不转码不调音量。
+	"coin_clink": "res://assets/audio/sfx/coin_clink.mp3",
+	"coin_game_touch": "res://assets/audio/sfx/coin_game_touch.mp3",
 	"error": "res://assets/audio/sfx/sfx_error.wav",
 	"crush": "res://assets/audio/sfx/sfx_crush.wav",
 	"bomb": "res://assets/audio/sfx/sfx_bomb.wav",

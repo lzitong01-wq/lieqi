@@ -4,7 +4,7 @@
 
 - **剧情**：6 个 CSV（0000–0005），逐字播放 + 立绘高亮 + 对话框小尖尖 + 1 秒黑屏转场
 - **玩法**：黑白棋部署、小动物、道具、净化之气商店、进度条、45 秒计时、提示、三档 AI、蘑菇大王 Boss
-- **音频**：4 首 BGM（序章/启程/对局/真相）+ 16 个音效（7 个真实录音 + 9 个补充）
+- **音频**：4 首 BGM（序章/启程/对局/真相）+ 18 个音效（7 个真实录音转 WAV + 9 个补充合成 + 2 个金币原样 MP3）
 - **图标**：手机桌面 / 启动封面 / 菜单封面均为 16×16 ICO「精灵-0001」
 - **金币动画**：净化获得金币时，从产生格生成 P1 金币并飞向顶部货币槽
 - **界面**：顶部预留前置摄像头安全区；对局状态卡填补留白
@@ -141,7 +141,8 @@ TEXTID,TEXT,NEXTTEXTID,AFFILIATUION
 - 每个 MP3 转为 44.1 kHz / 16-bit 单声道 WAV；文件内容未做音量/均衡/降噪处理。
 - 播放时用 `SFX_GAIN_DB` 做混音增益（不修改源文件）：`place -4dB`、`flip -5dB`、`bomb -3dB`、`dialog +3dB`，其余 0。
 - 7 秒倒计时使用专用播放器，回合结束/进入商店/对局结束时立即停止，避免跨回合拖尾。
-- 其余 9 个补充音效仍由 `tools/gen_sfx_v2.py` 生成：`tick`（非法点击）、`hint`（提示）、`item`（圣盾/圣光/风车）、`special`（狐狸/蘑菇/破盾）、`win`、`lose`、`blackout`（黑屏）、`coin`（购买成功）、`error`（购买失败）。
+- 其余 9 个补充音效仍由 `tools/gen_sfx_v2.py` 生成：`tick`（非法点击）、`hint`（提示）、`item`（圣盾/圣光/风车）、`special`（狐狸/蘑菇/破盾）、`win`、`lose`、`blackout`（黑屏）、`coin`（合成金币音，现已被真实金币音效替代，保留备用）、`error`（购买失败）。
+- 另有 2 个用户提供的原样 MP3 金币音效：`coin_clink.mp3`（真实金币碰撞，对局获得金币时与飞行动画同步）、`coin_game_touch.mp3`（电子提示音，商店购买成功时）。均按位原样交付，未转码、未调音量，Mixkit Free License 免署名。
 - 峰值/RMS 清单：`assets/audio/manifest.json`；原始文件与许可证：`tools/audio_source/`、`docs/audio_licenses.txt`。
 
 ### 10. 音效来源与许可（07 个真实录音）
@@ -160,7 +161,7 @@ from https://soundbible.com, licensed under CC BY 3.0.
 
 ### 11. 金币飞行动画 / 顶部安全区 / P2 Boss（v4.3）
 
-- **金币来源动画**：净化获得 N 个金币时，从被净化的格子（转化/石墩/风车）生成 N 枚 P1 金币奖章（`assets/art/coin_medal.png`，最近邻），沿二次贝塞尔弧线、缩放 + 旋转飞向顶部货币槽；货币槽在首枚到达时轻微放大脉冲；动画约 0.72s，单次最多 10 枚，同时播放 `coin` 音效。
+- **金币来源动画**：净化获得 N 个金币时，从被净化的格子（转化/石墩/风车）生成 N 枚 P1 金币奖章（`assets/art/coin_medal.png`，最近邻），沿二次贝塞尔弧线、缩放 + 旋转飞向顶部货币槽；货币槽在首枚到达时轻微放大脉冲；动画约 0.72s，单次最多 10 枚，同时播放 `coin_clink` 金币入袋音效。商店购买成功则播放 `coin_game_touch`。
 - **顶部安全区**：对局顶部 44px、主菜单 124px、其余页面 44px 的空白，避免前置摄像头/刘海挡住 HUD；教学浮层顶部提示同步下移到 48px。
 - **对局状态卡**：棋盘下方新增状态卡（当前提示、回合、目标/本关/难度/提示数、操作提示），与道具/小动物栏、顶部/底部留白一起居中排布，消除棋盘与道具栏之间的大块空白；顶部/底部只保留相机安全区与均衡留白。
 - **P2 Boss**：蘑菇大王对话立绘改为 P2（`精灵-0001.png`，16×21 像素 sprite），按最近邻放大到 160px 高；旧 256×256 插画存档在 `assets/art/source/boss_mushroom_illustration.png`。
@@ -206,7 +207,7 @@ from https://soundbible.com, licensed under CC BY 3.0.
 ├─ scenes/          # menu / story / difficulty / game / settings / about / rules
 ├─ scripts/
 │  ├─ autoload/game_settings.gd            # 存档、剧情阶段
-│  ├─ autoload/audio.gd                    # 4 首 BGM + 16 个音效、交叉淡入淡出
+│  ├─ autoload/audio.gd                    # 4 首 BGM + 18 个音效、交叉淡入淡出
 │  ├─ core/reversi_engine.gd               # 棋盘、蘑菇、炸弹
 │  ├─ core/catalog.gd / dialogue_data.gd
 │  └─ ui/ story.gd / game.gd / board_view.gd / shop_panel.gd / ...
@@ -218,7 +219,7 @@ from https://soundbible.com, licensed under CC BY 3.0.
 │  ├─ art/coin_medal.png                   # P1 金币奖章
 │  ├─ art/icon_p1/                         # 旧 P1 插画备用图标（本版未用）
 │  ├─ audio/bgm/                           # 4 首 OGG
-│  ├─ audio/sfx/                           # 16 个 WAV（7 真实录音 + 9 补充）
+│  ├─ audio/sfx/                           # 16 个 WAV（7 真实录音 + 9 补充）+ 2 个金币原样 MP3
 │  ├─ dialogues/0000–0005.csv
 │  └─ fonts/                               # Noto Sans SC 子集
 ├─ tools/
@@ -264,12 +265,12 @@ powershell -ExecutionPolicy Bypass -File "tools\build_apk.ps1" -ProjectRoot .
 - `qa_flow`：**15/15 PASS**（0000→战斗1→0001/0002→难度→战斗2→0003/0004→难度→Boss→0005→结局，含存档）。
 - `qa_v3`：**11/11 PASS**（商店计时、直购 3 个、炸蘑菇、绒尾灵鼬、蘑菇 5 朵转化）。
 - `qa_v4`：**18/18 PASS**（商店 UI 多买、长按效果且计时不停、炸弹空格、重开弹窗切换难度/×、外点关闭、小尖尖、P2 立绘）。
-- `qa_v5`：**20/20 PASS**（16 个音效文件/缓存、四首 BGM 切换、对局 battle 轨、提示同轮不重复扣次数/不改结果、1 秒黑屏、状态卡、金币飞行生成/回收）。
+- `qa_v5`：**21/21 PASS**（18 个音效文件/缓存、四首 BGM 切换、对局 battle 轨、提示同轮不重复扣次数/不改结果、1 秒黑屏、状态卡、金币飞行生成/回收）。
 - `qa_tutorial`：**6/6 PASS**。
 - `qa_boss` / `qa_ending` / `qa_layout` / `qa_shots_v3`：**全部 PASS**。
-- `qa_fixes`：**21/21 PASS**（BGM 交叉淡入后非静音、AI 终局从当前行动方计价、狗撞盾只判定一次、悔棋快照跨局清空、广告悔棋恢复、充值页选金额无效果）。
+- `qa_fixes`：**24/24 PASS**（BGM 交叉淡入后非静音、AI 终局从当前行动方计价、狗撞盾只判定一次、悔棋快照跨局清空、广告悔棋恢复、充值页选金额无效果、两个金币原样 MP3 可加载且金币动画播放 `coin_clink`）。
 - 截图：32 张 720×1280；720×1280 布局检查无溢出。
-- APK：`com.dsh.reversi` / versionCode 10 / 4.3.0 / label **列棋** / portrait / arm64 / VIBRATE；6 个 CSV、4 首 BGM、16 个音效已打包；apksigner 通过。
+- APK：`com.dsh.reversi` / versionCode 10 / 4.3.0 / label **列棋** / portrait / arm64 / VIBRATE；6 个 CSV、4 首 BGM、18 个音效已打包；apksigner 通过。
 
 **素材生成工具的唯一权威管线**：音效以 `tools/gen_sfx_v2.py` 为准（`tools/audio_source/` 是只读原件）；`tools/gen_audio.py` 是早期版本，会覆盖 `assets/audio/sfx/` 与 `assets/audio/manifest.json`，**不要在当前工程上运行**。字体用 `tools/make_font.py`（依赖 fontTools，源字体可用环境变量 `NOTO_SANS_SC_VF` 指定）。
 
@@ -277,10 +278,10 @@ powershell -ExecutionPolicy Bypass -File "tools\build_apk.ps1" -ProjectRoot .
 
 - Android 导出**默认使用 Godot 官方模板**（`custom_template/debug|release` 留空），任何装好 4.6.3 导出模板的机器都能直接导出；应用名由 `package/name="列棋"` 决定。如需模板级定制（把 `resources.arsc` 里的默认名 `ExportTest` 改成「列棋」），运行 `python tools/make_android_template.py --set-preset`，它会从官方模板生成 `tools/android_template/lieqi_template*.apk` 并把 `res://` 相对路径写回预设；这两个 APK 体积 100 MB+，已被 `.gitignore` 排除，不进仓库。
 - CSV 的 `.import` 设置为 `importer="keep"`，APK 内保留原始 CSV，运行时按 id 读取。
-- BGM 由 MP3 转 OGG（Vorbis q4）；音效为 `tools/gen_sfx_v2.py` 生成的 44.1 kHz 16-bit WAV。
+- BGM 由 MP3 转 OGG（Vorbis q4）；音效主要为 `tools/gen_sfx_v2.py` 生成的 44.1 kHz 16-bit WAV，两个金币音效为用户提供的原样 MP3，直接进包不转码。
 - `tools/build_apk.ps1` 的项目根、Godot、Android SDK 三个参数默认留空：按脚本所在位置、`GODOT_EXE`、`ANDROID_HOME` / `ANDROID_SDK_ROOT` 及常见安装路径自动探测，换机器不用改脚本。
 - 导出预设的 `exclude_filter` 已排除 `assets/art/source/*` 与 `assets/art/icon_p1/*`（制作期素材，运行时不加载），APK 相应减小。
-- 字体子集（约 1056 字）包含 6 个 CSV 与所有 UI 文案；新增文案写入后需用 `make_font.py` 重建，并用 `Font.has_char()` 校验不缺字。
+- 字体子集（约 1061 字）包含 6 个 CSV 与所有 UI 文案；新增文案写入后需用 `make_font.py` 重建，并用 `Font.has_char()` 校验不缺字。
 - 工具链 Python 依赖见 `requirements-tools.txt`（Python 3.10+）；外部还需 Godot 4.6.3、Android SDK build-tools 与 Java 8+（apksigner 用，装好后设置 `JAVA_HOME` 并把 `%JAVA_HOME%\bin` 加入 PATH）。
 
 ## 九、与文档的差异 / 取舍
@@ -301,7 +302,7 @@ powershell -ExecutionPolicy Bypass -File "tools\build_apk.ps1" -ProjectRoot .
 - **Boss 立绘**：P2 `精灵-0001.png`（16×21 像素 sprite，最近邻放大）；旧 256×256 插画存档在 `assets/art/source/boss_mushroom_illustration.png`。
 - **金币**：P1 `像素金色金币奖章.png`（`assets/art/coin_medal.png`，1254×1254）。
 - **BGM**：用户提供的 3 首剧情 MP3 + 1 首对局 BGM（转为 OGG，未改调/裁剪）。
-- **音效**：7 个用户提供的真实录音（Mixkit / SoundBible，CC BY 3.0 署名见上）+ 9 个 `tools/gen_sfx_v2.py` 补充合成音效；完整许可见 `docs/audio_licenses.txt` 与随包的 `assets/audio/LICENSES.txt`。
+- **音效**：7 个用户提供的真实录音（Mixkit / SoundBible，CC BY 3.0 署名见上）+ 9 个 `tools/gen_sfx_v2.py` 补充合成音效 + 2 个用户提供的原样金币 MP3（Mixkit #1993 / #3217，免署名）；完整许可见 `docs/audio_licenses.txt` 与随包的 `assets/audio/LICENSES.txt`。
 - **补充像素图**：`tools/gen_pixel_extra.py`（村民/玩家像素立绘、蘑菇标记）；背景/图标：`gen_art.py`、`gen_art_v2.py`。
 - **字体**：Noto Sans SC（SIL Open Font License 1.1），`make_font.py` 生成子集。
 - **代码**：本项目原创；Godot 引擎与 Android 模板遵循各自许可。
@@ -317,7 +318,7 @@ powershell -ExecutionPolicy Bypass -File "tools\build_apk.ps1" -ProjectRoot .
 | 素材 | 许可 | 要求 |
 |---|---|---|
 | 音效 Crumbling (Mike Koenig) / Blast (SoundBible.com) | CC BY 3.0 | **必须署名** |
-| 音效 click_button / click_dialog / place_piece / flip_piece | Mixkit Free License | 免署名 |
+| 音效 click_button / click_dialog / place_piece / flip_piece / coin_clink / coin_game_touch | Mixkit Free License | 免署名 |
 | 音效 countdown_7s (Ticking Clock, KevanGC) | Public Domain | 免署名 |
 | 字体 Noto Sans SC | SIL Open Font License 1.1 | 保留许可文件 |
 | 引擎 Godot Engine 4.6.3 | MIT | 保留许可文件 |

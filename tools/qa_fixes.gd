@@ -19,6 +19,7 @@ func _ready() -> void:
 	_test_ai_terminal()
 	_test_dog_single_judgement()
 	await _test_game_fixes()
+	_test_coin_sfx()
 
 	print("[FIXES] PASS 共 %d 项断言，fails=%d" % [_checks, _fails])
 	get_tree().quit(0 if _fails == 0 else 1)
@@ -169,8 +170,34 @@ func _test_game_fixes() -> void:
 	await _wait(0.2)
 	_ok(not bool(_game.get("ui_blocked")), "返回后解除 UI 封锁")
 	_ok(_game.get_node_or_null("RechargePanel") == null, "充值页可正常返回")
+
+	# 金币飞行动画必须播放新的真实金币音效，而不是旧的合成 coin
+	for p in (Audio.get("_sfx_pool") as Array):
+		if p is AudioStreamPlayer:
+			p.stop()
+	_game.call("_fly_coins", [0], 1, 0)
+	await _wait(0.1)
+	var coin_playing := false
+	for p in (Audio.get("_sfx_pool") as Array):
+		if p is AudioStreamPlayer and p.playing and p.stream != null:
+			if String(p.stream.resource_path).contains("coin_clink"):
+				coin_playing = true
+	_ok(coin_playing, "金币飞行动画播放 coin_clink 真实金币入袋音效")
+
 	_game.set("match_over", true)
 	_game.free()
+
+
+# ---------------------------------------------------------------- 金币原样音效
+func _test_coin_sfx() -> void:
+	for key in ["coin_clink", "coin_game_touch"]:
+		var path := String(Audio.SFX_FILES.get(key, ""))
+		var stream: AudioStream = null
+		if ResourceLoader.exists(path):
+			stream = load(path) as AudioStream
+		_ok(stream is AudioStreamMP3, "%s 原样 MP3 可加载为 AudioStream" % key)
+		if stream is AudioStreamMP3:
+			print("[COIN] %s length=%.2fs" % [key, (stream as AudioStreamMP3).get_length()])
 
 
 func _all_buttons(root: Node) -> Array[Button]:

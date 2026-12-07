@@ -1960,7 +1960,8 @@ func _fly_coins(cells: Array, count: int, fallback_cell: int) -> void:
 		cells_arr.append(fallback_cell)
 	var origin := _fx_layer.get_global_rect().position
 	var target := _coin_chip.get_global_rect().get_center() - origin
-	Audio.play_sfx("coin")
+	# 金币入袋的真实碰撞声，与飞行 0.72s 的时长贴合；原样 MP3，不额外增益。
+	Audio.play_sfx("coin_clink")
 	for i in n:
 		var cell: int = int(cells_arr[i % cells_arr.size()])
 		var from := _board.cell_center(cell) - origin

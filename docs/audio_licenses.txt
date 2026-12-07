@@ -1,11 +1,11 @@
 黑白棋 音效素材 · 来源与许可
 =====================================
 导出日期：2026-12-06
-说明：本文件记录 7 个外部录音素材（MP3 原件）。
+说明：本文件记录 9 个外部录音素材（MP3 原件）。
       除 countdown_7s.mp3 按需求截成 7.0 秒外，其余文件按位原样保存，
-      未改音量、未压缩处理。
-      游戏实际音效共 16 个：其中 7 个由下列录音转 WAV，另 9 个为
-      tools/gen_sfx_v2.py 程序化合成，无第三方素材。
+      未改音量、未压缩处理。第 8/9 项两个金币音效直接以 MP3 原样进包，不转码。
+      游戏实际音效共 18 个：其中 7 个由下列录音转 WAV，另 9 个为
+      tools/gen_sfx_v2.py 程序化合成，另有 2 个金币原样 MP3，均无额外素材来源。
       随包分发的完整许可见 assets/audio/LICENSES.txt。
 
 ------------------------------------------------------------
@@ -63,12 +63,29 @@
    作者：SoundBible.com
    许可：CC-BY 3.0 —— 可商用，**必须署名**（见下方署名写法）
 
+8. coin_clink.mp3          1.02s
+   用途：游戏内获得金币时的金币入袋声，与金币飞行动画同步播放
+   来源：Mixkit  #1993  "Clinking coins"
+   直链：https://assets.mixkit.co/active_storage/sfx/1993/1993-preview.mp3
+   作者：Mixkit
+   许可：Mixkit Free License —— 商用/非商用免费，无需署名
+   备注：按位原样交付，未裁剪、未转码、未调音量。
+
+9. coin_game_touch.mp3     2.00s
+   用途：商店购买成功时的电子提示音
+   来源：Mixkit  #3217  "Game coin touch"
+   直链：https://assets.mixkit.co/active_storage/sfx/3217/3217-preview.mp3
+   作者：Mixkit
+   许可：Mixkit Free License —— 商用/非商用免费，无需署名
+   备注：按位原样交付，未裁剪、未转码、未调音量。
+
 ------------------------------------------------------------
 关卡失败 / 胜利音效已改为程序化合成（sfx_lose / sfx_win），不再需要外部录音。
 
 ------------------------------------------------------------
 许可汇总：
-   免署名 5 个：click_button、click_dialog、countdown_7s、place_piece、flip_piece
+   免署名 7 个：click_button、click_dialog、countdown_7s、place_piece、flip_piece、
+                coin_clink、coin_game_touch
    需署名 2 个：stone_crush（Mike Koenig）、bomb_boom（SoundBible.com）
 
 CC-BY 3.0 署名写法（贴片尾或说明文档即可）：
