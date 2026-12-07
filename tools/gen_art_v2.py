@@ -544,7 +544,7 @@ def _build_story(corrupt: bool) -> Image.Image:
     base = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
 
     # ---- 黄昏的云：横向拉长的柔光条，靠近落日的偏暖
-    clouds = Layer(w, h, S)
+    clouds = Layer(W, H, S)
     for cy_f, hw_f, th, alpha, cx_f, warm in (
         (0.250, 0.34, 10, 24, 0.24, 0), (0.300, 0.22, 7, 18, 0.60, 0),
         (0.352, 0.30, 9, 28, 0.40, 1), (0.396, 0.20, 6, 24, 0.50, 1),
@@ -557,7 +557,7 @@ def _build_story(corrupt: bool) -> Image.Image:
     base.alpha_composite(clouds.img)
 
     # ---- 远山 / 中景山 / 林线（越近越暗）
-    far = Layer(w, h, S)
+    far = Layer(W, H, S)
     ridge_far = _ridge(W, FAR_RIDGE_Y, [(13.0, 1.55, 0.45), (8.0, 2.75, 1.35), (4.0, 4.9, 2.15)])
     far.polygon(ridge_far + [(W + 40, H), (-40, H)],
                 (17, 46, 50, 255) if not corrupt else (14, 33, 40, 255))
@@ -565,7 +565,7 @@ def _build_story(corrupt: bool) -> Image.Image:
     far.blur(0.9)
     base.alpha_composite(far.img)
 
-    mid = Layer(w, h, S)
+    mid = Layer(W, H, S)
     ridge_mid = _ridge(W, MID_RIDGE_Y, [(10.0, 2.15, 2.0), (5.0, 3.6, 0.7)])
     mid.polygon(ridge_mid + [(W + 40, H), (-40, H)],
                 (12, 33, 39, 255) if not corrupt else (10, 24, 32, 255))
@@ -573,13 +573,13 @@ def _build_story(corrupt: bool) -> Image.Image:
     mid.blur(0.9)
     base.alpha_composite(mid.img)
 
-    trees = Layer(w, h, S)
+    trees = Layer(W, H, S)
     _draw_treeline(trees, W, TREE_LINE_Y, (8, 22, 28, 255) if not corrupt else (6, 16, 22, 255), SEED + 11)
     trees.blur(0.8)
     base.alpha_composite(trees.img)
 
     # ---- 村舍背后的逆光带：把屋顶从深色天幕里"剪"出来
-    back = Layer(w, h, S)
+    back = Layer(W, H, S)
     for cy_f, half_f, th, alpha in ((0.462, 0.62, 46, 18), (0.492, 0.50, 30, 15), (0.520, 0.66, 54, 12)):
         back.ellipse(W * 0.5 - W * half_f, H * cy_f - th, W * 0.5 + W * half_f, H * cy_f + th,
                      (104, 158, 146, alpha) if not corrupt else (94, 110, 140, alpha))
@@ -587,7 +587,7 @@ def _build_story(corrupt: bool) -> Image.Image:
     base.alpha_composite(back.img)
 
     # ---- 村前地面（土黄绿调压暗，和田埂衔接）
-    ground = Layer(w, h, S)
+    ground = Layer(W, H, S)
     edge = [(x, GROUND_LINE - 16 - 6 * math.sin(x / W * math.tau * 1.6 + 0.7))
             for x in np.linspace(-20, W + 20, 72)]
     ground.polygon(edge + [(W + 20, H), (-20, H)],
@@ -596,7 +596,7 @@ def _build_story(corrupt: bool) -> Image.Image:
     base.alpha_composite(ground.img)
 
     # ---- 远景小屋
-    far_houses = Layer(w, h, S)
+    far_houses = Layer(W, H, S)
     for hx, hw, wh, rh, hg in FAR_HOUSES:
         far_houses.polygon([(hx, hg - wh), (hx + hw, hg - wh), (hx + hw, hg), (hx, hg)],
                            (9, 25, 30, 240) if not corrupt else (7, 18, 23, 240))
@@ -616,7 +616,7 @@ def _build_story(corrupt: bool) -> Image.Image:
         "door": (int(7 * wall_mul) + 2, int(18 * wall_mul) + 2, int(21 * wall_mul) + 3, 255),
         "chimney": (int(11 * roof_mul) + 2, int(29 * roof_mul) + 4, int(35 * roof_mul) + 4, 255),
     }
-    houses = Layer(w, h, S)
+    houses = Layer(W, H, S)
     for spec in HOUSES:
         _draw_house(houses, spec, pal)
     _draw_tree(houses, 34, 905, 30, (7, 20, 25, 255) if not corrupt else (5, 14, 19, 255))
@@ -625,8 +625,8 @@ def _build_story(corrupt: bool) -> Image.Image:
     base.alpha_composite(houses.img)
 
     # ---- 窗光：暖金核心 + 晕开的灯晕
-    win_glow = Layer(w, h, S)
-    win_core = Layer(w, h, S)
+    win_glow = Layer(W, H, S)
+    win_core = Layer(W, H, S)
     for hi, spec in enumerate(HOUSES):
         for wi, (wx, wy, ww, wh) in enumerate(spec["win"]):
             cold = corrupt and (hi + wi) % 3 == 1
@@ -642,7 +642,7 @@ def _build_story(corrupt: bool) -> Image.Image:
     base.alpha_composite(win_core.img)
 
     # ---- 窗光洒到屋前地面 + 炊烟（让村子有生活气）
-    spill = Layer(w, h, S)
+    spill = Layer(W, H, S)
     for hi, spec in enumerate(HOUSES):
         for wi, (wx, wy, ww, wh) in enumerate(spec["win"]):
             cold = corrupt and (hi + wi) % 3 == 1
@@ -652,7 +652,7 @@ def _build_story(corrupt: bool) -> Image.Image:
     spill.blur(11)
     base.alpha_composite(spill.img)
 
-    smoke = Layer(w, h, S)
+    smoke = Layer(W, H, S)
     for cx0, cy0 in ((217.0, 712.0), (680.0, 688.0)):
         for k in range(6):
             rr = 9 + k * 7
@@ -662,7 +662,7 @@ def _build_story(corrupt: bool) -> Image.Image:
     base.alpha_composite(smoke.img)
 
     # ---- 田埂：横向弧形田坎（亮顶边 + 暗坎影）+ 水田反光
-    fields = Layer(w, h, S)
+    fields = Layer(W, H, S)
     for yy0, amp in ((946, 9), (1020, 13), (1112, 17)):
         pts = [(x, yy0 - amp * math.sin((x / W) * math.pi)) for x in np.linspace(-30, W + 30, 44)]
         fields.polygon([(x, y + 9) for x, y in pts] + [(x, y - 26) for x, y in reversed(pts)],
@@ -692,7 +692,7 @@ def _build_story(corrupt: bool) -> Image.Image:
     base.alpha_composite(fields.img)
 
     # ---- 栅栏：远景一道 + 近景一道
-    fence = Layer(w, h, S)
+    fence = Layer(W, H, S)
     fcol = (36, 76, 74, 130) if not corrupt else (52, 46, 80, 120)
 
     def fence_run(x0: float, y0: float, x1: float, width: float, alpha: int) -> None:
@@ -709,7 +709,7 @@ def _build_story(corrupt: bool) -> Image.Image:
     base.alpha_composite(fence.img)
 
     # ---- 前景草丛（只在画面两侧，中央留给对话框）
-    grass = Layer(w, h, S)
+    grass = Layer(W, H, S)
     rng_g = np.random.default_rng(SEED + 61)
     for i in range(26):
         gx = 40 + rng_g.random() * 300 if i % 2 == 0 else 760 + rng_g.random() * 300

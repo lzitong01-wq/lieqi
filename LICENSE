@@ -45,10 +45,10 @@ without the prior written permission of the copyright holder.
 - 字体 Noto Sans SC —— SIL Open Font License 1.1
 - 引擎 Godot Engine 4.6.3 —— MIT License
 
-完整来源与许可原文见 docs/audio_licenses.txt 与 tools/audio_source/来源与许可.txt。
+完整来源与许可原文见 docs/audio_licenses.txt；随包分发的许可与署名见 assets/audio/LICENSES.txt；OFL/MIT 全文见 LICENSES/。
 
 Third-party assets included in this work remain under their original licenses and
-are NOT covered by the restrictions above. See docs/audio_licenses.txt for details.
+are NOT covered by the restrictions above. See assets/audio/LICENSES.txt and LICENSES/ for details.
 
 ----------------------------------------------------------------
 四、免责

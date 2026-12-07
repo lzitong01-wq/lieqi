@@ -54,7 +54,25 @@ DOCS_DIR = os.path.join(ROOT, "docs")
 MANIFEST = os.path.join(AUDIO_DIR, "manifest.json")
 WAVEFORM_PNG = os.path.join(DOCS_DIR, "audio_waveform.png")
 
-FFMPEG = r"G:\GoDot\_toolchain\pylibs\imageio_ffmpeg\binaries\ffmpeg-win-x86_64-v7.1.exe"
+def _find_ffmpeg() -> str:
+    """按 环境变量 → PATH → imageio-ffmpeg 的顺序发现编码器，不再依赖作者本机路径。"""
+    env = os.environ.get("FFMPEG")
+    if env and os.path.isfile(env):
+        return env
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        pass
+    raise SystemExit(
+        "找不到 ffmpeg。请安装后加入 PATH，或设置环境变量 FFMPEG=<ffmpeg 可执行文件路径>。"
+    )
+
+
+FFMPEG = _find_ffmpeg()
 
 BGM_PEAK_DB = -1.7      # <= -1.5 dBFS required
 BGM_RMS_DB = -18.7      # inside the requested -20 .. -17 dBFS window

@@ -5,6 +5,7 @@ var _fails := 0
 
 
 func _ready() -> void:
+	GameSettings.enable_qa_save()  # 隔离存档，不污染玩家进度
 	await get_tree().process_frame
 	GameSettings.battle_act = 1
 	GameSettings.last_difficulty = 0
@@ -77,9 +78,10 @@ func _ready() -> void:
 	_ok(bool(GameSettings.tutorial_done), "教程已标记完成并保存")
 	print("[TUT] done fails=", _fails)
 	game.set("match_over", true)
-	game.queue_free()
+	game.free()
 	await _wait(0.3)
-	get_tree().quit(0)
+	print("[TUT] exit fails=", _fails)
+	get_tree().quit(0 if _fails == 0 else 1)
 
 
 func _ok(cond: bool, msg: String) -> void:

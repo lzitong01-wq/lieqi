@@ -279,6 +279,10 @@ func place_unit(index: int, color: int, unit_type: int, cover: bool = false) -> 
 		if cells[index] != color or units[index] != UNIT_WOLF:
 			return result
 		flips = flips_for_cover(index, color)
+		# 零转化的「空覆盖」不应算一次有效部署：
+		# 原实现会重置 born_turn / 消耗序号，且 AI 会误选中这种目标。
+		if flips.is_empty():
+			return result
 	else:
 		if cells[index] != EMPTY or mushrooms[index] != 0:
 			return result
@@ -385,18 +389,15 @@ func dog_convert(index: int, rng: RandomNumberGenerator) -> int:
 			targets.append(j)
 	if targets.is_empty():
 		return -1
-	for k in range(targets.size() - 1, 0, -1):
-		var j := rng.randi_range(0, k)
-		var tmp := targets[k]
-		targets[k] = targets[j]
-		targets[j] = tmp
-	for j in targets:
-		var conv := conversion_check(j, SRC_ANIMAL)
-		if conv == CONV_OK:
-			cells[j] = color
-			born_turn[j] = turn_index
-			return j
-	return -1
+	# 规则是「随机选 1 个相邻敌方单位，只触发一次」。
+	# 原实现对所有目标逐个重试，而 conversion_check 消耗圣盾有副作用：
+	# 先撞盾再转化别人 = 破盾 + 转化双重结算；全是盾则把盾全部耗尽。
+	var pick := targets[rng.randi_range(0, targets.size() - 1)]
+	if conversion_check(pick, SRC_ANIMAL) != CONV_OK:
+		return -1   # 被盾挡住就是本次触发落空，绝不重试
+	cells[pick] = color
+	born_turn[pick] = turn_index
+	return pick
 
 
 ## 应用道具。返回 {ok, destroyed: PackedInt32Array, flagged: int}

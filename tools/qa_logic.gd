@@ -7,6 +7,7 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	GameSettings.enable_qa_save()  # 隔离存档，不污染玩家进度
 	_rng.seed = 20261124
 	_test_initial_state()
 	_test_numbering()

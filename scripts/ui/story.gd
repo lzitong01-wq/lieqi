@@ -33,6 +33,7 @@ var _finishing := false
 var _auto_left := 0.0
 var _arrow_t := 0.0
 var _npc_aff := 0
+var _last_click_msec := 0
 
 var _bg_path := "res://assets/art/bg_story.png"
 var _npc: TextureRect
@@ -270,6 +271,14 @@ func _complete_line() -> void:
 	_auto_left = AUTO_ADVANCE
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and get_node_or_null("Modal") == null:
+		UIKit.show_modal(self, "返回菜单？", "当前对话进度不会保存。", [
+			{"text": "返回菜单", "primary": true, "callback": func() -> void: UIKit.goto_scene("res://scenes/menu.tscn")},
+			{"text": "继续游戏", "callback": func() -> void: pass},
+		], "icon_back")
+
+
 func _on_click_input(event: InputEvent) -> void:
 	var clicked := false
 	if event is InputEventScreenTouch and event.pressed:
@@ -278,6 +287,11 @@ func _on_click_input(event: InputEvent) -> void:
 		clicked = true
 	if not clicked:
 		return
+	# 去抖：一次点击即使被系统模拟成两种事件，也只推进一句
+	var now := Time.get_ticks_msec()
+	if now - _last_click_msec < 80:
+		return
+	_last_click_msec = now
 	_on_click()
 
 
@@ -335,13 +349,36 @@ func _blackout_to_next_segment() -> void:
 	var fade_in := create_tween()
 	fade_in.tween_property(black, "modulate:a", 1.0, 0.15)
 	await fade_in.finished
-	await get_tree().create_timer(0.7).timeout
+	if not _story_alive(black):
+		return
+	# 用子节点 Timer 而不是 SceneTreeTimer：场景释放时计时器一起释放，
+	# 协程不会在已释放节点上恢复（与 game.gd::_wait 同一规范）。
+	await _story_wait(0.7)
+	if not _story_alive(black):
+		return
 	_load_segment(_seg_index + 1)
 	var fade_out := create_tween()
 	fade_out.tween_property(black, "modulate:a", 0.0, 0.15)
 	await fade_out.finished
+	if not _story_alive(black):
+		return
 	black.queue_free()
 	_busy = false
+
+
+func _story_alive(node: Node) -> bool:
+	return is_inside_tree() and is_instance_valid(node)
+
+
+func _story_wait(seconds: float) -> void:
+	var timer := Timer.new()
+	timer.one_shot = true
+	timer.wait_time = maxf(seconds, 0.01)
+	add_child(timer)
+	timer.start()
+	await timer.timeout
+	if is_instance_valid(timer):
+		timer.queue_free()
 
 
 func _finish_stage() -> void:

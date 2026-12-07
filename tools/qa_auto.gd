@@ -1,7 +1,11 @@
 extends Node
 ## 对话自动跳转：文本播完 5 秒未点击 → 自动下一句。
 
+var _fails := 0
+
+
 func _ready() -> void:
+	GameSettings.enable_qa_save()  # 隔离存档，不污染玩家进度
 	await get_tree().process_frame
 	GameSettings.story_stage = 1
 	GameSettings.story_phase = "dialogue"
@@ -18,8 +22,10 @@ func _ready() -> void:
 	if first != second and second != "":
 		print("  [PASS] 5 秒后自动进入下一句")
 	else:
+		_fails += 1
 		print("  [FAIL] 自动跳转失败")
-	get_tree().quit(0)
+	print("[AUTO] fails=", _fails)
+	get_tree().quit(0 if _fails == 0 else 1)
 
 
 func _wait(s: float) -> void:

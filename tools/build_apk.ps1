@@ -44,15 +44,19 @@ function Resolve-ProjectRoot([string]$p) {
 
 function Resolve-GodotExe([string]$p) {
     if ($p -ne '') { return $p }
-    if ($env:GODOT_EXE -and (Test-Path -LiteralPath $env:GODOT_EXE)) { return $env:GODOT_EXE }
+    if ($env:GODOT_EXE -and (Test-Path -LiteralPath $env:GODOT_EXE -PathType Leaf)) { return $env:GODOT_EXE }
+    $exeName = 'Godot_v4.6.3-stable_win64.exe'
+    # 有些机器把 exe 直接放 D:\，有些机器放在与 exe 同名的目录里，两种都要试。
+    # 必须限定 -PathType Leaf，否则同名目录会被误当成可执行文件。
     $candidates = @(
-        'D:\Godot_v4.6.3-stable_win64.exe',
-        'C:\Godot\Godot_v4.6.3-stable_win64.exe',
-        (Join-Path $env:LOCALAPPDATA 'Programs\Godot\Godot_v4.6.3-stable_win64.exe'),
-        (Join-Path $env:ProgramFiles 'Godot\Godot_v4.6.3-stable_win64.exe')
+        (Join-Path 'D:\' $exeName),
+        (Join-Path "D:\$exeName" $exeName),
+        (Join-Path 'C:\Godot' $exeName),
+        (Join-Path $env:LOCALAPPDATA "Programs\Godot\$exeName"),
+        (Join-Path $env:ProgramFiles "Godot\$exeName")
     )
     foreach ($c in $candidates) {
-        if (Test-Path -LiteralPath $c) { return $c }
+        if (Test-Path -LiteralPath $c -PathType Leaf) { return $c }
     }
     $cmd = Get-Command godot -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }

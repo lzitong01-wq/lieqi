@@ -346,9 +346,11 @@ func _open_purchase(kind: String, slot: int) -> void:
 
 	var qty_state := {"value": 1}
 	var coins := int(game.get("coins"))
-	var max_qty := maxi(1, coins / maxi(price, 1))
+	var affordable := coins / maxi(price, 1)
+	var max_qty := maxi(1, affordable)
 	var qty_label := UIKit.make_label("购买数量 1", 20, UIKit.COL_TEXT, HORIZONTAL_ALIGNMENT_CENTER, true)
-	var total_label := UIKit.make_label("合计 %d（最多 %d 个）" % [price, max_qty], 18, UIKit.COL_ACCENT,
+	var limit_text := "（最多 %d 个）" % max_qty if affordable > 0 else "（货币不足）"
+	var total_label := UIKit.make_label("合计 %d%s" % [price, limit_text], 18, UIKit.COL_ACCENT,
 		HORIZONTAL_ALIGNMENT_CENTER)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -368,12 +370,13 @@ func _open_purchase(kind: String, slot: int) -> void:
 		qty_state["value"] = maxi(1, int(qty_state["value"]) - 1)
 		var q := int(qty_state["value"])
 		qty_label.text = "购买数量 %d" % q
-		total_label.text = "合计 %d（最多 %d 个）" % [price * q, max_qty])
+		total_label.text = "合计 %d%s" % [price * q, limit_text])
+	plus.disabled = affordable <= 1
 	plus.pressed.connect(func() -> void:
 		qty_state["value"] = mini(max_qty, int(qty_state["value"]) + 1)
 		var q := int(qty_state["value"])
 		qty_label.text = "购买数量 %d" % q
-		total_label.text = "合计 %d（最多 %d 个）" % [price * q, max_qty])
+		total_label.text = "合计 %d%s" % [price * q, limit_text])
 
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 12)

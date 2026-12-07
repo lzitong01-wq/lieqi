@@ -156,7 +156,7 @@ Sound effects "Crumbling" by Mike Koenig and "Blast" by SoundBible.com
 from https://soundbible.com, licensed under CC BY 3.0.
 ```
 
-其余 5 个为免署名素材：Mixkit Free License（click_button、click_dialog、place_piece、flip_piece）与 Public Domain（countdown_7s，作者 KevanGC）。完整来源、直链、作者与许可原文见 `docs/audio_licenses.txt`（即提供的 `来源与许可.txt`，已原样收入源码包）。
+其余 5 个为免署名素材：Mixkit Free License（click_button、click_dialog、place_piece、flip_piece）与 Public Domain（countdown_7s，作者 KevanGC）。完整来源、直链、作者与许可原文见 `docs/audio_licenses.txt`；随包分发的许可与署名见 `assets/audio/LICENSES.txt`，字体与引擎许可全文见 `LICENSES/`。
 
 ### 11. 金币飞行动画 / 顶部安全区 / P2 Boss（v4.3）
 
@@ -226,7 +226,8 @@ from https://soundbible.com, licensed under CC BY 3.0.
 │  ├─ qa_logic.gd  qa_story.gd  qa_auto.gd
 │  ├─ qa_flow.gd + qa_flow_monitor.gd
 │  ├─ qa_v3.gd  qa_v4.gd  qa_v5.gd  qa_tutorial.gd
-│  └─ qa_shots_v3.gd
+│  ├─ qa_shots_v3.gd  qa_layout.gd  qa_boss.gd  qa_ending.gd
+│  └─ qa_fixes.gd                          # 本轮修复专项回归
 ├─ docs/screenshots/ + docs/pixel_preview_*.png
 └─ build/                                  # 列棋.apk / 列棋_源码_v4.3.0.zip / 校验日志
 ```
@@ -246,7 +247,12 @@ powershell -ExecutionPolicy Bypass -File "tools\build_apk.ps1" -ProjectRoot .
 & godot --path . --resolution 720x1280 res://tools/qa_v5.tscn
 & godot --path . --resolution 720x1280 res://tools/qa_tutorial.tscn
 & godot --path . --resolution 720x1280 res://tools/qa_shots_v3.tscn
+& godot --path . --resolution 720x1280 res://tools/qa_fixes.tscn
 ```
+
+所有 QA 脚本启动时都会调用 `GameSettings.enable_qa_save()` 切换到 `user://settings_qa.cfg`，
+不会读写玩家真实存档；退出码依 `_fails` 决定，失败时非零。
+截图类 QA（story/shots/layout/fixes 等）需要窗口模式，纯逻辑与对局 QA 可用 `--headless`。
 
 **验收结果**：
 
@@ -258,8 +264,12 @@ powershell -ExecutionPolicy Bypass -File "tools\build_apk.ps1" -ProjectRoot .
 - `qa_v4`：**18/18 PASS**（商店 UI 多买、长按效果且计时不停、炸弹空格、重开弹窗切换难度/×、外点关闭、小尖尖、P2 立绘）。
 - `qa_v5`：**20/20 PASS**（16 个音效文件/缓存、四首 BGM 切换、对局 battle 轨、提示同轮不重复扣次数/不改结果、1 秒黑屏、状态卡、金币飞行生成/回收）。
 - `qa_tutorial`：**6/6 PASS**。
-- 截图：20 张 720×1280；720×1600 / 800×1280 布局检查无溢出。
+- `qa_boss` / `qa_ending` / `qa_layout` / `qa_shots_v3`：**全部 PASS**。
+- `qa_fixes`：**21/21 PASS**（BGM 交叉淡入后非静音、AI 终局从当前行动方计价、狗撞盾只判定一次、悔棋快照跨局清空、广告悔棋恢复、充值页选金额无效果）。
+- 截图：32 张 720×1280；720×1280 布局检查无溢出。
 - APK：`com.dsh.reversi` / versionCode 10 / 4.3.0 / label **列棋** / portrait / arm64 / VIBRATE；6 个 CSV、4 首 BGM、16 个音效已打包；apksigner 通过。
+
+**素材生成工具的唯一权威管线**：音效以 `tools/gen_sfx_v2.py` 为准（`tools/audio_source/` 是只读原件）；`tools/gen_audio.py` 是早期版本，会覆盖 `assets/audio/sfx/` 与 `assets/audio/manifest.json`，**不要在当前工程上运行**。字体用 `tools/make_font.py`（依赖 fontTools，源字体可用环境变量 `NOTO_SANS_SC_VF` 指定）。
 
 **构建说明**：
 
@@ -268,7 +278,7 @@ powershell -ExecutionPolicy Bypass -File "tools\build_apk.ps1" -ProjectRoot .
 - BGM 由 MP3 转 OGG（Vorbis q4）；音效为 `tools/gen_sfx_v2.py` 生成的 44.1 kHz 16-bit WAV。
 - `tools/build_apk.ps1` 的项目根、Godot、Android SDK 三个参数默认留空：按脚本所在位置、`GODOT_EXE`、`ANDROID_HOME` / `ANDROID_SDK_ROOT` 及常见安装路径自动探测，换机器不用改脚本。
 - 导出预设的 `exclude_filter` 已排除 `assets/art/source/*` 与 `assets/art/icon_p1/*`（制作期素材，运行时不加载），APK 相应减小。
-- 字体子集（约 965 字）包含 6 个 CSV 与所有 UI 文案。
+- 字体子集（约 1019 字）包含 6 个 CSV 与所有 UI 文案；新增文案写入后需用 `make_font.py` 重建，并用 `Font.has_char()` 校验不缺字。
 
 ## 九、与文档的差异 / 取舍
 
@@ -288,7 +298,7 @@ powershell -ExecutionPolicy Bypass -File "tools\build_apk.ps1" -ProjectRoot .
 - **Boss 立绘**：P2 `精灵-0001.png`（16×21 像素 sprite，最近邻放大）；旧 256×256 插画存档在 `assets/art/source/boss_mushroom_illustration.png`。
 - **金币**：P1 `像素金色金币奖章.png`（`assets/art/coin_medal.png`，1254×1254）。
 - **BGM**：用户提供的 3 首剧情 MP3 + 1 首对局 BGM（转为 OGG，未改调/裁剪）。
-- **音效**：7 个用户提供的真实录音（Mixkit / SoundBible，CC BY 3.0 署名见上）+ 9 个 `tools/gen_sfx_v2.py` 补充合成音效；完整许可见 `docs/audio_licenses.txt`。
+- **音效**：7 个用户提供的真实录音（Mixkit / SoundBible，CC BY 3.0 署名见上）+ 9 个 `tools/gen_sfx_v2.py` 补充合成音效；完整许可见 `docs/audio_licenses.txt` 与随包的 `assets/audio/LICENSES.txt`。
 - **补充像素图**：`tools/gen_pixel_extra.py`（村民/玩家像素立绘、蘑菇标记）；背景/图标：`gen_art.py`、`gen_art_v2.py`。
 - **字体**：Noto Sans SC（SIL Open Font License 1.1），`make_font.py` 生成子集。
 - **代码**：本项目原创；Godot 引擎与 Android 模板遵循各自许可。
@@ -309,4 +319,4 @@ powershell -ExecutionPolicy Bypass -File "tools\build_apk.ps1" -ProjectRoot .
 | 字体 Noto Sans SC | SIL Open Font License 1.1 | 保留许可文件 |
 | 引擎 Godot Engine 4.6.3 | MIT | 保留许可文件 |
 
-来源与许可原文见 `docs/audio_licenses.txt`、`tools/audio_source/来源与许可.txt`。
+来源与许可原文见 `docs/audio_licenses.txt`；CC BY 署名随包放在 `assets/audio/LICENSES.txt`；OFL/MIT 全文见 `LICENSES/`。

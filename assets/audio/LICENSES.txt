@@ -1,0 +1,93 @@
+列棋 · 第三方素材许可与署名
+==================================================
+
+本文件随游戏包分发。仓库根目录另有完整许可全文：
+- LICENSES/NotoSansSC-OFL.txt  —— Noto Sans SC 字体（SIL Open Font License 1.1 全文）
+- LICENSES/Godot-MIT.txt       —— Godot Engine 4.6.3（MIT License 全文）
+
+--------------------------------------------------
+一、字体
+--------------------------------------------------
+Noto Sans SC（本项目使用其切分子集，wght=400/700）
+Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+许可：SIL Open Font License 1.1
+全文：见 LICENSES/NotoSansSC-OFL.txt
+项目地址：https://github.com/googlefonts/noto-cjk
+
+说明：字体子集化属于 OFL 定义的修改行为，本项目未使用保留字体名（Reserved Font Name）
+作为衍生字体名称，子集文件命名为 NotoSansSC-Regular.ttf / NotoSansSC-Bold.ttf。
+
+--------------------------------------------------
+二、引擎
+--------------------------------------------------
+Godot Engine 4.6.3.stable
+Copyright (c) 2007-2026 Juan Linietsky, Ariel Manzur and the Godot Engine community
+许可：MIT License
+全文：见 LICENSES/Godot-MIT.txt
+
+--------------------------------------------------
+三、音效：7 个外部录音（MP3 → WAV 转换）
+--------------------------------------------------
+以下 7 个音效来自外部素材，由 tools/gen_sfx_v2.py 从 tools/audio_source/ 转码为 44.1kHz/16bit WAV。
+除 countdown_7s 按需求裁切为 7.0 秒外，未改音量、未压缩。
+
+1) sfx_click.wav      ← click_button.mp3
+   Mixkit #2568 "Cool interface click tone"
+   https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3
+   Mixkit Free License（商用/非商用免费，无需署名）
+
+2) sfx_dialog.wav     ← click_dialog.mp3
+   Mixkit #1125 "Typewriter soft click"
+   https://assets.mixkit.co/active_storage/sfx/1125/1125-preview.mp3
+   Mixkit Free License
+
+3) sfx_warn.wav       ← countdown_7s.mp3
+   SoundBible "Ticking Clock" by KevanGC
+   https://soundbible.com/1580-Ticking-Clock.html
+   Public Domain（公有领域）
+
+4) sfx_place.wav      ← place_piece.mp3
+   Mixkit #2070 "Light impact on the ground"
+   https://assets.mixkit.co/active_storage/sfx/2070/2070-preview.mp3
+   Mixkit Free License
+
+5) sfx_flip.wav       ← flip_piece.mp3
+   Mixkit #216 "Arcade game jump coin"
+   https://assets.mixkit.co/active_storage/sfx/216/216-preview.mp3
+   Mixkit Free License
+
+6) sfx_crush.wav      ← stone_crush.mp3
+   SoundBible "Crumbling" by Mike Koenig
+   https://soundbible.com/1886-Crumbling.html
+   CC BY 3.0 —— 必须署名
+
+7) sfx_bomb.wav       ← bomb_boom.mp3
+   SoundBible "Blast" by SoundBible.com
+   https://soundbible.com/538-Blast.html
+   CC BY 3.0 —— 必须署名
+
+--------------------------------------------------
+四、音效：9 个程序化合成音
+--------------------------------------------------
+以下音效由 tools/gen_sfx_v2.py 使用 numpy 程序化生成，无第三方素材：
+sfx_tick / sfx_hint / sfx_item / sfx_coin / sfx_special / sfx_win / sfx_lose /
+sfx_blackout / sfx_error
+
+--------------------------------------------------
+五、4 首 BGM
+--------------------------------------------------
+bgm_peace / bgm_depart / bgm_battle / bgm_truth
+来源：项目提供的剧情 MP3，经 ffmpeg 转码为 OGG Vorbis q4。
+未改调、未裁剪。
+
+--------------------------------------------------
+六、CC BY 3.0 署名（中英文）
+--------------------------------------------------
+中文：
+  音效 "Crumbling"（Mike Koenig）与 "Blast"（SoundBible.com），来源 https://soundbible.com，
+  依据 CC BY 3.0 许可使用：https://creativecommons.org/licenses/by/3.0/
+
+English:
+  Sound effects "Crumbling" by Mike Koenig and "Blast" by SoundBible.com
+  from https://soundbible.com, licensed under CC BY 3.0
+  (https://creativecommons.org/licenses/by/3.0/).

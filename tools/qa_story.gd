@@ -5,6 +5,11 @@ var _fails := 0
 
 
 func _ready() -> void:
+	GameSettings.enable_qa_save()  # 隔离存档，不污染玩家进度
+	# 快速点击会触发剧情转场并换掉主场景；QA 必须脱离主场景、挂到 root 存活。
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if get_parent() != null and get_parent() != get_tree().root:
+		reparent(get_tree().root)
 	await get_tree().process_frame
 	GameSettings.story_stage = 1
 	GameSettings.story_phase = "dialogue"
@@ -36,16 +41,19 @@ func _ready() -> void:
 	_ok(npc_portrait.modulate.r < 0.6, "NPC 立绘变暗")
 
 	await _save("story_dialogue")
-	# 快速点完本段，确认不会卡住（不走到最后一句的转场）
-	for i in 6:
+	# 快速点几轮，确认逐字/补全状态机不会卡住；不点到最后一句，避免触发转场。
+	for i in 3:
 		story.call("_on_click")
 		await _wait(0.12)
 		story.call("_on_click")
 		await _wait(0.12)
-	print("[STORY] after clicks stage=", story.get("_stage"), " id=", story.get("_current_id"))
+		if not is_instance_valid(story):
+			break
+	if is_instance_valid(story):
+		print("[STORY] after clicks stage=", story.get("_stage"), " id=", story.get("_current_id"))
 	await _save("story_later")
 	print("[STORY] fails=", _fails)
-	get_tree().quit(0)
+	get_tree().quit(0 if _fails == 0 else 1)
 
 
 func _ok(cond: bool, msg: String) -> void:

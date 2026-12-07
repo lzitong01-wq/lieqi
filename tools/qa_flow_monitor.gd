@@ -5,6 +5,7 @@ var _fails := 0
 
 
 func _ready() -> void:
+	GameSettings.enable_qa_save()  # 隔离存档，不污染玩家进度
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	GameSettings.tutorial_done = true
 	GameSettings.start_new_run()

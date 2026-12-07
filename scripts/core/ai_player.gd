@@ -186,9 +186,11 @@ func _negamax(e: ReversiEngine, depth: int, color: int, alpha: float, beta: floa
 	if moves.is_empty():
 		var foe := ReversiEngine.opponent(color)
 		if e.legal_moves(foe).is_empty():
-			var diff := e.count(_me) - e.count(ReversiEngine.opponent(_me))
+			# negamax 不变量：终局分数必须从当前行动方 color 的视角计价。
+			# 原来这里固定用 _me 视角，递归取负后 AI 会主动避开获胜终局。
+			var diff := e.count(color) - e.count(foe)
 			return float(diff) * 1000.0
-		return -_negamax(e, depth, foe, -beta, -alpha)
+		return -_negamax(e, depth - 1, foe, -beta, -alpha)
 	if depth <= 0:
 		return _evaluate(e, color)
 	var ordered := _order_moves(e, color, moves)

@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import io
+import os
 import sys
 from pathlib import Path
 
@@ -17,8 +18,33 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = Path(r"C:\Windows\Fonts\NotoSansSC-VF.ttf")
 OUT_DIR = ROOT / "assets" / "fonts"
+
+
+def _find_source_font() -> Path:
+    """按 环境变量 → 常见系统路径 的顺序找 Noto Sans SC 可变字体。"""
+    candidates = []
+    env = os.environ.get("NOTO_SANS_SC_VF")
+    if env:
+        candidates.append(Path(env))
+    if sys.platform == "win32":
+        windir = os.environ.get("WINDIR", r"C:\Windows")
+        candidates.append(Path(windir) / "Fonts" / "NotoSansSC-VF.ttf")
+    else:
+        candidates += [
+            Path("/usr/share/fonts/opentype/noto/NotoSansCJK-VF.otf"),
+            Path("/usr/share/fonts/truetype/noto/NotoSansCJK-VF.ttf"),
+            Path("/Library/Fonts/NotoSansSC-VF.ttf"),
+        ]
+    for p in candidates:
+        if p.is_file():
+            return p
+    raise SystemExit(
+        "找不到 Noto Sans SC 可变字体。请设置环境变量 NOTO_SANS_SC_VF=<字体文件路径>。"
+    )
+
+
+SRC = _find_source_font()
 
 EXTRA_CHARS = (
     "".join(chr(c) for c in range(32, 127))

@@ -113,7 +113,8 @@ func play_bgm(track: String) -> void:
 		return
 	var stream := _load_stream(path)
 	if stream == null:
-		_current_track = track
+		# 不写 _current_track：否则后续同一曲目会被误判为「已在播放」而永不重试
+		push_warning("BGM 加载失败：%s" % path)
 		return
 	if stream is AudioStreamOggVorbis:
 		stream.loop = true
@@ -121,27 +122,27 @@ func play_bgm(track: String) -> void:
 		stream.loop = true
 	_current_track = track
 
-	var active := _bgm_a if _bgm_active_a else _bgm_b
+	var old := _bgm_a if _bgm_active_a else _bgm_b
 	var idle := _bgm_b if _bgm_active_a else _bgm_a
 
-	# 旧曲淡出，新曲淡入。
+	# 旧曲淡出，新曲淡入。注意：idle 此刻即将 play()，绝不能把它也加进淡出分支，
+	# 否则同一 volume_db 被两条并行 Tween 驱动，新曲最终会被压到 -80dB。
 	if idle.playing:
 		idle.stop()
 	idle.stream = stream
 	idle.volume_db = -80.0
 	idle.play()
 	_bgm_active_a = not _bgm_active_a
-	active = idle
 	var target := _to_db(0.0 if GameSettings.muted else GameSettings.bgm_volume * GameSettings.bgm_volume)
 	if _fade_tween != null and _fade_tween.is_valid():
 		_fade_tween.kill()
 	_fade_tween = create_tween()
 	_fade_tween.set_parallel(true)
-	_fade_tween.tween_property(active, "volume_db", target, FADE_TIME)
-	if _bgm_a.playing:
-		_fade_tween.tween_property(_bgm_a, "volume_db", -80.0, FADE_TIME)
-	if _bgm_b.playing:
-		_fade_tween.tween_property(_bgm_b, "volume_db", -80.0, FADE_TIME)
+	_fade_tween.tween_property(idle, "volume_db", target, FADE_TIME)
+	if old != idle and old.playing:
+		_fade_tween.tween_property(old, "volume_db", -80.0, FADE_TIME)
+		# 淡出结束立刻停掉，避免静音解码器一直占用资源
+		_fade_tween.chain().tween_callback(old.stop)
 
 
 func play_sfx(key: String) -> void:
@@ -170,9 +171,12 @@ func stop_warn() -> void:
 
 
 func refresh_volumes() -> void:
+	# 先杀掉正在进行的淡入淡出，避免两条 Tween 同时写 volume_db
+	if _fade_tween != null and _fade_tween.is_valid():
+		_fade_tween.kill()
 	_apply_volumes()
 	if _current_track != "":
 		var active := _bgm_a if _bgm_active_a else _bgm_b
 		var target := _to_db(0.0 if GameSettings.muted else GameSettings.bgm_volume * GameSettings.bgm_volume)
-		var t := create_tween()
-		t.tween_property(active, "volume_db", target, 0.15)
+		_fade_tween = create_tween()
+		_fade_tween.tween_property(active, "volume_db", target, 0.15)

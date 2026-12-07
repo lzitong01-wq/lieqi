@@ -256,6 +256,11 @@ func _gui_input(event: InputEvent) -> void:
 			queue_redraw()
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		# 与触摸分支共用 60ms 去抖，防止残余的双发路径落子两次
+		var now := Time.get_ticks_msec()
+		if now - _last_touch_msec < 60:
+			return
+		_last_touch_msec = now
 		var cell := _cell_at(event.position)
 		if cell >= 0:
 			debug_cells += 1

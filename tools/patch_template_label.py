@@ -140,9 +140,22 @@ def main() -> None:
     tmp = apk.with_suffix(".apk.tmp")
     rebuild_apk(apk, tmp, bytes(data))
     tmp.replace(apk)
-    release = apk.with_name("android_release.apk")
-    if release.exists():
-        shutil.copyfile(apk, release)
+    # 绝不把打过补丁的 debug 模板整体复制成 release 模板：
+    # 两者签名与构建配置不同，覆盖后发布包会出问题。
+    # 确实要同时改 release 时，用 --write-release 显式确认，并先备份。
+    if "--write-release" in sys.argv:
+        release = apk.with_name("android_release.apk")
+        if release.exists():
+            rel_backup = release.with_suffix(".apk.bak")
+            if not rel_backup.exists():
+                shutil.copyfile(release, rel_backup)
+            with zipfile.ZipFile(release) as z:
+                rel_data = bytearray(z.read("resources.arsc"))
+            rel_changed = patch_strings(rel_data, old_name, new_name)
+            rel_tmp = release.with_suffix(".apk.tmp")
+            rebuild_apk(release, rel_tmp, bytes(rel_data))
+            rel_tmp.replace(release)
+            print(f"release template patched {rel_changed} strings (backup: {rel_backup})")
     print("template updated:", apk)
 
 

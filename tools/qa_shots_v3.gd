@@ -6,6 +6,7 @@ var _game: Node
 
 
 func _ready() -> void:
+	GameSettings.enable_qa_save()  # 隔离存档，不污染玩家进度
 	await get_tree().process_frame
 	GameSettings.tutorial_done = true
 	GameSettings.story_stage = 1

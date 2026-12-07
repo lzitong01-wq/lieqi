@@ -36,12 +36,19 @@ var focused := true
 var moves_played := 0
 var extra_turn_next := false
 var ui_blocked := false
+## 对局纪元：每次开局递增。所有长 await 恢复后都要校验，
+## 否则「胜利后立刻重开」「跳过回合动画期间重开」会让旧协程操作新局。
+var _match_epoch := 0
 
 ## 悔棋 / 广告复活用：玩家落子前的局面快照
 var _undo_snapshot: Dictionary = {}
 ## 金币充值页（纯展示，充值选项无实际效果）
 var _recharge_panel: Control = null
 var _undo_btn: Button
+## 计时器样式缓存（避免每帧 new StyleBoxFlat）
+var _timer_style_normal: StyleBoxFlat = null
+var _timer_style_warn: StyleBoxFlat = null
+var _timer_warning := false
 
 var pending_item := ""
 var pending_item_index := -1
@@ -132,19 +139,26 @@ func _notification(what: int) -> void:
 		NOTIFICATION_APPLICATION_FOCUS_IN:
 			focused = true
 		NOTIFICATION_WM_GO_BACK_REQUEST:
-			if get_node_or_null("Modal") == null:
-				_confirm_leave()
+			_handle_back()
+
+
+## ESC 与 Android 返回键统一走这里，避免两条路径行为分叉
+func _handle_back() -> void:
+	# 充值页打开时，返回键只关闭充值页
+	if _recharge_panel != null and is_instance_valid(_recharge_panel):
+		_close_recharge()
+		return
+	# 商店等面板期间不弹「返回菜单」，避免叠加状态
+	if ui_blocked or shop_panel != null:
+		return
+	# 弹窗已经打开时不再叠加新弹窗
+	if get_node_or_null("Modal") == null:
+		_confirm_leave()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		# 充值页打开时，ESC 只关闭充值页
-		if _recharge_panel != null and is_instance_valid(_recharge_panel):
-			_close_recharge()
-			return
-		# 弹窗已经打开时，ESC 不再叠加新弹窗
-		if get_node_or_null("Modal") == null:
-			_confirm_leave()
+		_handle_back()
 
 
 # ------------------------------------------------------------------ 界面
@@ -465,6 +479,10 @@ func _make_animal_slot(index: int) -> Dictionary:
 
 # ------------------------------------------------------------------ 开局
 func _start_match() -> void:
+	_match_epoch += 1
+	# 任何新对局都必须作废旧快照，否则可以把上一局棋盘恢复进新局，
+	# 并回滚 total_cleansed 等持久化统计。
+	_undo_snapshot = {}
 	difficulty = 0 if act == 1 else clampi(GameSettings.last_difficulty, 0, 2)
 	var size: int = BOARD_SIZES[difficulty]
 	engine = ReversiEngine.new()
@@ -557,6 +575,7 @@ func _draw_ai_loadout() -> void:
 func _begin_turn() -> void:
 	if match_over:
 		return
+	var epoch := _match_epoch
 
 	# 阶段①：回合开始（道具保护 → 小动物 → 乱流格）
 	var events := engine.turn_start_effects(current_color)
@@ -574,6 +593,8 @@ func _begin_turn() -> void:
 		for s in shields:
 			_board.animate_shield_break(s)
 		await _wait(0.35 + flips.size() * 0.05)
+		if not _epoch_alive(epoch):
+			return
 		_refresh_ui()
 		if match_over:
 			return
@@ -585,6 +606,8 @@ func _begin_turn() -> void:
 		_set_status("%s无处部署，跳过回合" % ("我方" if current_color == player_color else "侵蚀"))
 		Audio.play_sfx("tick")
 		await _wait(0.7)
+		if not _epoch_alive(epoch):
+			return
 		if match_over:
 			return
 		engine.advance_turn()
@@ -630,16 +653,20 @@ func _update_timer_ui() -> void:
 	var secs := int(ceil(maxf(turn_time, 0.0)))
 	_timer_label.text = str(secs)
 	var warning := secs <= int(WARN_SECONDS) and timer_running
-	if warning:
-		_timer_label.add_theme_color_override("font_color", UIKit.COL_DANGER)
-		_timer_label.add_theme_font_size_override("font_size", 28)
-		_timer_panel.add_theme_stylebox_override("panel",
-			UIKit.panel_style(Color("#3A1B1B"), 14, UIKit.COL_DANGER, 2, false))
-	else:
-		_timer_label.add_theme_color_override("font_color", UIKit.COL_TEXT)
-		_timer_label.add_theme_font_size_override("font_size", 24)
-		_timer_panel.add_theme_stylebox_override("panel",
-			UIKit.panel_style(Color("#12242C"), 14, UIKit.COL_BORDER, 1, false))
+	# 样式只创建一次并复用：原实现每帧新建 StyleBoxFlat，移动端持续 GC 抖动
+	if _timer_style_normal == null:
+		_timer_style_normal = UIKit.panel_style(Color("#12242C"), 14, UIKit.COL_BORDER, 1, false)
+		_timer_style_warn = UIKit.panel_style(Color("#3A1B1B"), 14, UIKit.COL_DANGER, 2, false)
+	if _timer_warning != warning:
+		_timer_warning = warning
+		if warning:
+			_timer_label.add_theme_color_override("font_color", UIKit.COL_DANGER)
+			_timer_label.add_theme_font_size_override("font_size", 28)
+			_timer_panel.add_theme_stylebox_override("panel", _timer_style_warn)
+		else:
+			_timer_label.add_theme_color_override("font_color", UIKit.COL_TEXT)
+			_timer_label.add_theme_font_size_override("font_size", 24)
+			_timer_panel.add_theme_stylebox_override("panel", _timer_style_normal)
 
 
 func _process(delta: float) -> void:
@@ -705,7 +732,10 @@ func _is_wolf_cover_target(cell: int) -> bool:
 		return false
 	if int(animal_uses.get(ReversiEngine.UNIT_WOLF, 0)) <= 0:
 		return false
-	return engine.cells[cell] == player_color and engine.units[cell] == ReversiEngine.UNIT_WOLF
+	if engine.cells[cell] != player_color or engine.units[cell] != ReversiEngine.UNIT_WOLF:
+		return false
+	# 引擎已拒绝零转化的空覆盖，UI 也要保持一致，不要白点一次浪费回合
+	return not engine.flips_for_cover(cell, player_color).is_empty()
 
 
 func _do_move(cell: int, color: int, unit_type: int, cover: bool) -> void:
@@ -832,6 +862,9 @@ func _do_fox_move(cell: int, color: int) -> void:
 		_begin_turn()
 		return
 	moves_played += 1
+	# 灵鼬分支无法挂「先点道具再落子」的道具，必须明确告知，不能静默吞掉
+	if post_place_item != "" and color == player_color:
+		UIKit.show_toast(self, "绒尾灵鼬的额外回合不能附加道具", 1.6)
 	post_place_item = ""
 	_board.mark_last(cell)
 	_board.animate_place(cell, true)
@@ -851,7 +884,11 @@ func _do_fox_move(cell: int, color: int) -> void:
 		anim_busy = true
 		await _boss_mushroom_step(0)
 		anim_busy = false
-	_check_end_or_next()
+	# 教程首手若是灵鼬，也要走首手后的教学分支，否则教程会延迟一手
+	if tutorial_active and color == player_color and not tutorial_first_move_done:
+		_tutorial_after_first_move()
+	else:
+		_check_end_or_next()
 
 
 ## 蘑菇大王：玩家行动结束时，若本轮转化 ≤4，随机长出一朵蘑菇；
@@ -901,8 +938,11 @@ func _check_end_or_next() -> void:
 func _ai_turn() -> void:
 	if match_over:
 		return
+	var epoch := _match_epoch
 	_set_status("侵蚀正在部署…")
 	await _wait(0.35 + _rng.randf() * 0.4)
+	if not _epoch_alive(epoch):
+		return
 	if match_over:
 		return
 	# 道具
@@ -1144,33 +1184,26 @@ func _on_item_target(cell: int) -> void:
 	if pending_item == "":
 		return
 	var item := pending_item
-	var idx := pending_item_index
-	if Catalog.item_target(item) == "unit":
-		if engine.cells[cell] == player_color:
-			_apply_item(item, cell, true)
-			pending_item = ""
-			pending_item_index = -1
-			_board.clear_target()
-			_after_item_use()
-			return
-		if _board.legal.has(cell):
-			# 先点道具再落子：部署后把效果挂在刚部署的单位上
-			post_place_item = item
-			pending_item = ""
-			pending_item_index = -1
-			_board.clear_target()
-			_do_move(cell, player_color, pending_animal, false)
-			return
-	else:
-		# 炸弹可以放在没有单位的空格上；其他棋盘道具需要目标格有单位
-		if item == "bomb" or engine.cells[cell] != ReversiEngine.EMPTY:
-			_apply_item(item, cell, true)
-			pending_item = ""
-			pending_item_index = -1
-			_board.clear_target()
-			_after_item_use()
-			return
-	Audio.play_sfx("tick")
+	# 高亮与点击共用同一套合法性判定，杜绝「高亮了却点不了 / 没高亮却能点」
+	if not _item_target_ok(item, cell):
+		Audio.play_sfx("tick")
+		UIKit.show_toast(self, "这个位置不是合法目标", 1.2)
+		return
+	if Catalog.item_target(item) == "unit" and engine.cells[cell] == ReversiEngine.EMPTY:
+		# 先点道具再落子：部署后把效果挂在刚部署的单位上
+		post_place_item = item
+		pending_item = ""
+		pending_item_index = -1
+		_board.clear_target()
+		_do_move(cell, player_color, pending_animal, false)
+		return
+	# 直接作用在已有单位 / 棋盘格上；引擎拒绝时保留道具选择
+	if not _apply_item(item, cell, true):
+		return
+	pending_item = ""
+	pending_item_index = -1
+	_board.clear_target()
+	_after_item_use()
 	UIKit.show_toast(self, "这个位置不是合法目标", 1.2)
 
 
@@ -1188,17 +1221,21 @@ func _after_item_use() -> void:
 	_set_status("道具已生效，继续部署")
 
 
-func _apply_item(item: String, cell: int, consume: bool) -> void:
-	var before := {}
+func _apply_item(item: String, cell: int, consume: bool) -> bool:
+	# 事前快照必须在 engine.apply_item 修改棋盘之前构造，
+	# 否则被炸格读到 EMPTY、特殊单位退化成村民，动画历史数据错误。
+	var before_cells := {}
+	var before_units := {}
 	for c in engine.neighbors(cell):
-		if engine.cells[c] != ReversiEngine.EMPTY:
-			before[c] = engine.cells[c]
-	if engine.cells[cell] != ReversiEngine.EMPTY:
-		before[cell] = engine.cells[cell]
+		before_cells[c] = engine.cells[c]
+		before_units[c] = engine.units[c]
+	before_cells[cell] = engine.cells[cell]
+	before_units[cell] = engine.units[cell]
+
 	var res := engine.apply_item(item, cell, player_color)
 	if not res["ok"]:
 		UIKit.show_toast(self, "道具使用失败", 1.2)
-		return
+		return false
 	if consume:
 		var idx := items.find(item)
 		if idx >= 0:
@@ -1210,52 +1247,53 @@ func _apply_item(item: String, cell: int, consume: bool) -> void:
 	else:
 		Audio.play_sfx("item")
 	var destroyed: PackedInt32Array = res["destroyed"]
-	var units_before := {}
-	var colors_before := {}
-	for c in engine.neighbors(cell):
-		units_before[c] = engine.units[c]
-		colors_before[c] = engine.cells[c]
-	units_before[cell] = engine.units[cell]
-	colors_before[cell] = before.get(cell, engine.cells[cell])
 	if not destroyed.is_empty():
-		_board.animate_destroy(destroyed, player_color, units_before, colors_before)
+		_board.animate_destroy(destroyed, player_color, before_units, before_cells)
 	var flagged := int(res["flagged"])
 	if flagged >= 0:
 		_board.animate_shield_break(flagged)
+	return true
+
+
+## 道具目标合法性：高亮与点击共用这一处判定
+func _item_target_ok(item: String, cell: int) -> bool:
+	if engine == null or cell < 0 or cell >= engine.cells.size():
+		return false
+	if Catalog.item_target(item) == "board":
+		if item == "bomb":
+			return true
+		# 非炸弹的棋盘道具必须有单位或蘑菇作为目标
+		return engine.cells[cell] != ReversiEngine.EMPTY or engine.mushrooms[cell] != 0
+	if engine.cells[cell] == ReversiEngine.EMPTY:
+		# 单位类道具可“先点道具再落子”：只有合法空点才算目标
+		return not engine.flips_for(cell, player_color).is_empty()
+	if engine.cells[cell] != player_color:
+		return false
+	if engine.cell_kind[cell] == ReversiEngine.CELL_FIXED and item != "vane":
+		return false
+	if item == "shield" and (engine.flags[cell] & ReversiEngine.FLAG_SHIELD) != 0:
+		return false
+	if item == "rock" and (engine.flags[cell] & ReversiEngine.FLAG_ROCK) != 0:
+		return false
+	if item == "vane" and (engine.flags[cell] & ReversiEngine.FLAG_VANE) != 0:
+		return false
+	return true
 
 
 func _item_targets(item: String) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	for i in engine.cells.size():
-		if Catalog.item_target(item) == "board":
-			if item == "bomb":
-				# 炸弹可以放在任意格子（含没有单位的空格）
-				out.append(i)
-			elif engine.cells[i] != ReversiEngine.EMPTY or engine.mushrooms[i] != 0:
-				out.append(i)
-		else:
-			if engine.cells[i] != player_color:
-				continue
-			if engine.cell_kind[i] == ReversiEngine.CELL_FIXED and item != "vane":
-				continue
-			if item == "shield" and (engine.flags[i] & ReversiEngine.FLAG_SHIELD) != 0:
-				continue
-			if item == "rock" and (engine.flags[i] & ReversiEngine.FLAG_ROCK) != 0:
-				continue
-			if item == "vane" and (engine.flags[i] & ReversiEngine.FLAG_VANE) != 0:
-				continue
+		if _item_target_ok(item, i):
 			out.append(i)
-	# 单位类道具也可以“先点道具再落子”，把合法空点一并列入可选目标
-	if Catalog.item_target(item) == "unit":
-		for i in engine.cells.size():
-			if engine.cells[i] == ReversiEngine.EMPTY and not engine.flips_for(i, player_color).is_empty():
-				out.append(i)
 	return out
 
 
 # ------------------------------------------------------------------ 商店
 func _open_shop() -> void:
-	if match_over or anim_busy or ui_blocked:
+	if match_over or ui_blocked:
+		return
+	if anim_busy:
+		UIKit.show_toast(self, "等部署动画结束再进商店", 1.4)
 		return
 	if current_color != player_color:
 		UIKit.show_toast(self, "现在不是你的回合", 1.2)
@@ -1414,15 +1452,23 @@ func _tutorial_show_board_hint(text: String) -> void:
 func _tutorial_after_first_move() -> void:
 	tutorial_first_move_done = true
 	tutorial_stage = 6
+	# 0.4 秒弹窗窗口内锁住棋盘，避免二次落子导致 _check_end_or_next 双触发
+	anim_busy = true
 	if _tutorial_overlay != null and is_instance_valid(_tutorial_overlay):
 		_tutorial_overlay.queue_free()
+	var epoch := _match_epoch
 	await _wait(0.4)
+	# 只判断局次与阶段：tutorial_first_move_done 在本函数开头已置 true，不能拿它当守卫。
+	if not _epoch_alive(epoch) or tutorial_stage != 6:
+		anim_busy = false
+		return
 	UIKit.show_modal(self, "村民得救了！",
 		"被夹住的侵蚀单位已经转化回我方。\n继续这样部署，就能净化整片棋盘。",
 		[{"text": "继续", "primary": true, "callback": _tutorial_resume}], "icon_villager")
 
 
 func _tutorial_resume() -> void:
+	anim_busy = false
 	_tutorial_step_7()
 	_check_end_or_next()
 
@@ -1430,9 +1476,15 @@ func _tutorial_resume() -> void:
 func _tutorial_step_7() -> void:
 	tutorial_stage = 7
 	_tutorial_show_board_hint("刚才有村民被侵蚀转化了。继续部署，把它净化回来。")
+	var epoch := _match_epoch
+	var overlay := _tutorial_overlay
 	await _wait(5.0)
-	if _tutorial_overlay != null and is_instance_valid(_tutorial_overlay):
-		_tutorial_overlay.queue_free()
+	# 5 秒内可能已重开，或教程提示被后续步骤替换——只关自己那一张浮层
+	if not _epoch_alive(epoch) or tutorial_stage != 7:
+		return
+	if overlay != null and is_instance_valid(overlay) and overlay == _tutorial_overlay:
+		overlay.queue_free()
+		_tutorial_overlay = null
 
 
 func _check_tutorial_coin() -> void:
@@ -1583,7 +1635,13 @@ func _ad_revive() -> void:
 
 # ------------------------------------------------------------------ 金币充值（纯展示，选项无实际效果）
 func _open_recharge() -> void:
-	if match_over or ui_blocked or current_color != player_color:
+	if match_over or ui_blocked:
+		return
+	if anim_busy:
+		UIKit.show_toast(self, "等部署动画结束再充值", 1.4)
+		return
+	if current_color != player_color:
+		UIKit.show_toast(self, "现在不是你的回合", 1.2)
 		return
 	if _recharge_panel != null and is_instance_valid(_recharge_panel):
 		return
@@ -1695,8 +1753,10 @@ func _finish_match(won: bool, reason: String) -> void:
 		GameSettings.story_bg = "res://assets/art/bg_story.png" if act + 1 != 3 else "res://assets/art/bg_story_corrupt.png"
 		GameSettings.save_settings()
 		UIKit.show_toast(self, "净化成功！", 1.2)
+		var epoch := _match_epoch
 		await _wait(1.0)
-		if is_inside_tree():
+		# 玩家可能已在这 1 秒内点了「重新挑战」，旧协程不得再跳场景
+		if _epoch_alive(epoch):
 			UIKit.goto_scene("res://scenes/story.tscn")
 	else:
 		UIKit.show_modal(self, "失败",
@@ -1715,6 +1775,17 @@ func _open_difficulty() -> void:
 
 
 func _restart_match() -> void:
+	# 清掉上一局残留的浮层/长按提示，避免新局被旧教程或提示卡挡住
+	_hide_long_tip()
+	_lp_active = false
+	if _tutorial_overlay != null and is_instance_valid(_tutorial_overlay):
+		_tutorial_overlay.queue_free()
+	_tutorial_overlay = null
+	if get_node_or_null("Modal") != null:
+		get_node("Modal").queue_free()
+	if _recharge_panel != null and is_instance_valid(_recharge_panel):
+		_recharge_panel.queue_free()
+	_recharge_panel = null
 	_board.snap()
 	tutorial_active = (act == 1 and not GameSettings.tutorial_done)
 	tutorial_stage = 0
@@ -1836,7 +1907,8 @@ func _update_animal_slots() -> void:
 func _wolf_targets() -> PackedInt32Array:
 	var out := PackedInt32Array()
 	for i in engine.cells.size():
-		if engine.cells[i] == player_color and engine.units[i] == ReversiEngine.UNIT_WOLF:
+		if engine.cells[i] == player_color and engine.units[i] == ReversiEngine.UNIT_WOLF \
+				and not engine.flips_for_cover(i, player_color).is_empty():
 			out.append(i)
 	return out
 
@@ -1844,6 +1916,11 @@ func _wolf_targets() -> PackedInt32Array:
 func _set_status(text: String) -> void:
 	if _status_label != null:
 		_status_label.text = text
+
+
+func _epoch_alive(epoch: int) -> bool:
+	## await 恢复后调用：节点还在树里且对局没有被重开过，才允许继续操作。
+	return is_inside_tree() and epoch == _match_epoch
 
 
 func _wait(seconds: float) -> void:

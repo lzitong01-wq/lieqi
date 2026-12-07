@@ -5,6 +5,7 @@ var _fails := 0
 
 
 func _ready() -> void:
+	GameSettings.enable_qa_save()  # 隔离存档，不污染玩家进度
 	await get_tree().process_frame
 
 	# 音效文件齐全/加载
