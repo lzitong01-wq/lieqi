@@ -184,6 +184,7 @@ from https://soundbible.com, licensed under CC BY 3.0.
 ## 五、核心规则
 
 - 我方白色、侵蚀黑色，侵蚀先手；夹子净化；固定格 / 乱流格；45 秒计时（7 秒警告，超时累计判负）；提示 5/3/1。
+- 夹子锚点必须是「旧子」：本轮刚转化的新子不能作为夹子另一端，下一回合起才可当锚点。回合开始（阶段①）转化的单位本轮算旧子，部署后转化的（阶段②③）算新子。
 - 提示同轮只生效一次；重复点击不扣次数、不改结果。
 - 小动物：叶蛙（免疫一次）、石墩幼兽（随机转化相邻 1 个）、绒尾灵鼬（直接变敌方 + 额外回合）、木灵狼（覆盖部署）。
 - 道具：锤子（敲碎任意单位，含圣光）、风车（周围变化跟转）、圣盾（免疫一次）、圣光（不可转化，可被锤/炸弹摧毁）、炸弹（空格可放，清 8 格）。
@@ -201,6 +202,7 @@ from https://soundbible.com, licensed under CC BY 3.0.
 ```
 列棋（仓库根目录）
 ├─ project.godot / export_presets.cfg      # 列棋 / v4.3.0 / ICO 图标
+├─ requirements-tools.txt                  # 工具链 Python 依赖与外部环境清单
 ├─ scenes/          # menu / story / difficulty / game / settings / about / rules
 ├─ scripts/
 │  ├─ autoload/game_settings.gd            # 存档、剧情阶段
@@ -278,7 +280,8 @@ powershell -ExecutionPolicy Bypass -File "tools\build_apk.ps1" -ProjectRoot .
 - BGM 由 MP3 转 OGG（Vorbis q4）；音效为 `tools/gen_sfx_v2.py` 生成的 44.1 kHz 16-bit WAV。
 - `tools/build_apk.ps1` 的项目根、Godot、Android SDK 三个参数默认留空：按脚本所在位置、`GODOT_EXE`、`ANDROID_HOME` / `ANDROID_SDK_ROOT` 及常见安装路径自动探测，换机器不用改脚本。
 - 导出预设的 `exclude_filter` 已排除 `assets/art/source/*` 与 `assets/art/icon_p1/*`（制作期素材，运行时不加载），APK 相应减小。
-- 字体子集（约 1019 字）包含 6 个 CSV 与所有 UI 文案；新增文案写入后需用 `make_font.py` 重建，并用 `Font.has_char()` 校验不缺字。
+- 字体子集（约 1056 字）包含 6 个 CSV 与所有 UI 文案；新增文案写入后需用 `make_font.py` 重建，并用 `Font.has_char()` 校验不缺字。
+- 工具链 Python 依赖见 `requirements-tools.txt`（Python 3.10+）；外部还需 Godot 4.6.3、Android SDK build-tools 与 Java 8+（apksigner 用，装好后设置 `JAVA_HOME` 并把 `%JAVA_HOME%\bin` 加入 PATH）。
 
 ## 九、与文档的差异 / 取舍
 

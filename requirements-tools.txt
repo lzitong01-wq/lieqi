@@ -1,0 +1,18 @@
+# 《列棋》工具链依赖
+#
+# 仅用于重新生成美术 / 音效 / 字体，游戏本体运行不依赖这些包。
+# 安装：python -m pip install -r requirements-tools.txt
+# 要求：Python 3.10+（脚本使用了 list[Path] / set[str] 等内建泛型注解）
+
+fonttools>=4.40       # make_font.py：从 Noto Sans SC VF 生成字体子集
+Pillow>=10.0          # gen_art*.py / gen_pixel_extra.py / gen_icon_v2.py / gen_contact_sheet.py
+numpy>=1.24           # 图像生成脚本
+
+# 外部可执行程序（不属于 pip 依赖）：
+# - ffmpeg：gen_audio.py 使用，可用环境变量 FFMPEG 指定，或 PATH，或 imageio-ffmpeg
+# - Godot 4.6.3 + Android 导出模板：导出 APK
+# - Android SDK build-tools：aapt2 / apksigner
+# - Java 8+（推荐 17）：apksigner 依赖；设置 JAVA_HOME 并把 %JAVA_HOME%\bin 加入 PATH
+
+# 注意：tools/gen_audio.py 是早期版本，会覆盖当前音效产物与 manifest，
+# 不要在现有工程运行。当前音效权威管线是 tools/gen_sfx_v2.py。
